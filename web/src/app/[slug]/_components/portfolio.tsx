@@ -44,7 +44,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                   <h3 className="mb-1 text-sm font-medium text-graphite">{group.category}</h3>
                   <ul className="divide-y divide-rule">
                     {group.rows.map((row) => (
-                      <li key={row.name} title={`Used in ${row.projects.join(", ")}`} className="flex items-center justify-between gap-4 py-1.5 print:py-0.5">
+                      <li key={row.name} title={row.projects.length > 0 ? `Used in ${row.projects.join(", ")}` : undefined} className="flex items-center justify-between gap-4 py-1.5 print:py-0.5">
                         <span className="text-ink">{row.name}</span>
                         {data.projects.length > 1 && data.projects.length <= MAX_DOTS ? (
                           <span aria-hidden className="flex shrink-0 gap-1">
@@ -56,9 +56,10 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                             ))}
                           </span>
                         ) : (
-                          <span aria-hidden className="shrink-0 text-sm text-graphite tabular-nums">{row.projects.length}</span>
+                          // A general skill (no project behind it) has no number to show.
+                          row.projects.length > 0 && <span aria-hidden className="shrink-0 text-sm text-graphite tabular-nums">{row.projects.length}</span>
                         )}
-                        <span className="sr-only">: used in {row.projects.join(", ")}</span>
+                        {row.projects.length > 0 && <span className="sr-only">: used in {row.projects.join(", ")}</span>}
                       </li>
                     ))}
                   </ul>

@@ -69,6 +69,13 @@ describe("Portfolio", () => {
     expect(within(screen.getByRole("region", { name: "Education" })).getByRole("heading", { name: "BSc, Computer Science, Technical University of Sofia" })).toBeVisible();
   });
 
+  it("lists a general skill with no project behind it", () => {
+    render(<Portfolio data={{ ...base, skills: [...base.skills, { name: "Team leadership", category: "Other", projects: [] }] }} />);
+    const row = within(screen.getByRole("region", { name: "Skills" })).getByText("Team leadership").closest("li")!;
+    expect(row).not.toHaveAttribute("title");
+    expect(row).not.toHaveTextContent("used in");
+  });
+
   it("leaves out sections with nothing in them and shows CEFR levels", () => {
     render(<Portfolio data={base} />);
     expect(screen.queryByRole("region", { name: "Education" })).toBeNull();

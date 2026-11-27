@@ -15,7 +15,8 @@ const STATUS_NOTE: Record<ProjectStatus, string | null> = { 0: "pending", 1: nul
 
 /**
  * Add a skill the detector missed. The name box suggests known skills as you type ("reactjs" finds React); any
- * other name is added as your own skill. It is confirmed at once on the projects you tick.
+ * other name is added as your own skill. It is confirmed at once on the projects you tick, or, with none ticked,
+ * as a general skill that no project has to show.
  */
 export function AddSkill({ projects, onAdd }: { projects: ProjectChoice[]; onAdd: (name: string, projectIds: string[]) => Promise<boolean> }) {
   const [name, setName] = useState("");
@@ -48,7 +49,6 @@ export function AddSkill({ projects, onAdd }: { projects: ProjectChoice[]; onAdd
     e.preventDefault();
     const clean = name.trim();
     if (!clean) return setError("Enter the name of a skill.");
-    if (picked.size === 0) return setError("Tick at least one project that uses it.");
     setSaving(true);
     const ok = await onAdd(clean, [...picked]);
     setSaving(false);
@@ -59,10 +59,6 @@ export function AddSkill({ projects, onAdd }: { projects: ProjectChoice[]; onAdd
     }
   }
 
-  if (projects.length === 0) {
-    return <p className="text-sm text-graphite">Skills belong to projects. Import your repositories on the Projects page first.</p>;
-  }
-
   return (
     <form onSubmit={submit} noValidate className="flex max-w-2xl flex-col gap-4">
       <div className="max-w-md">
@@ -71,8 +67,9 @@ export function AddSkill({ projects, onAdd }: { projects: ProjectChoice[]; onAdd
         </Field>
       </div>
       <datalist id={listId}>{options.map((o) => <option key={o} value={o} />)}</datalist>
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-ink">Used in</legend>
+      {projects.length > 0 && <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-medium text-ink">Used in</legend>
+        <p className="mb-2 text-sm text-graphite">Tick the projects that use it, or none to add it as a general skill.</p>
         <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2">
           {projects.map((p) => (
             <li key={p.id}>
@@ -84,9 +81,9 @@ export function AddSkill({ projects, onAdd }: { projects: ProjectChoice[]; onAdd
             </li>
           ))}
         </ul>
-      </fieldset>
+      </fieldset>}
       <Button type="submit" loading={saving} className="self-start">
-        {picked.size > 1 ? `Add to ${picked.size} projects` : "Add skill"}
+        {picked.size > 1 ? `Add to ${picked.size} projects` : picked.size === 1 ? "Add skill" : "Add as general skill"}
       </Button>
     </form>
   );

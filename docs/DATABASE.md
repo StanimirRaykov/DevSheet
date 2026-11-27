@@ -194,9 +194,12 @@ erDiagram
   later disappears from the repo.
 - **Account skills.** `AccountSkills` holds skills that belong to the person rather than to a project, such as the
   ones listed on LinkedIn. They follow the same states as project links: an import adds them as `Suggested`, only
-  `Confirmed` ones are shown, and `Rejected` rows are kept so the next import does not suggest them again.
+  `Confirmed` ones are shown, and `Rejected` rows are kept so the next import does not suggest them again. A skill
+  added by hand without a project is a `Confirmed` account skill (`Source` = `manual`). Confirmed account skills join
+  the public skills matrix and the CV with no projects behind them, after the skills that have some.
 - **Skills are canonical.** `Skills` is a seeded list; `SkillAliases` maps alternative spellings and
-  GitHub language names (e.g. `dockerfile`, `plpgsql`) to a skill. Skills are never created from raw GitHub strings.
+  GitHub language names (e.g. `dockerfile`, `plpgsql`) to a skill. Skills are never created from raw GitHub strings; a
+  name typed by the owner or imported from LinkedIn that matches nothing becomes a custom skill.
 - **Privacy flags.** `Profiles.ShowEmailPublicly`, `ShowLocationPublicly` and `ShowPhonePublicly` default to false; the
   public page and the public CV download omit email, location (with the country) and phone unless the owner opts in. Name, headline and summary are public once the page is published.
 - **Languages mirror Europass.** A foreign language is self-assessed in five skills, each an optional CEFR level stored as an

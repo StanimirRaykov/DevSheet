@@ -31,11 +31,13 @@ export interface SkillSummary {
   name: string;
   category: string;
   projects: { projectId: string; projectTitle: string; projectStatus: ProjectStatus; status: LinkStatus }[];
+  /** The skill as an account skill (not tied to a project), and where it came from: "manual" or "linkedin". */
+  account?: { status: LinkStatus; source: string } | null;
 }
 
-/** A skill on one project: what PATCH /api/me/skill-links changes. */
+/** A skill on one project, or the account skill when projectId is null: what PATCH /api/me/skill-links changes. */
 export interface SkillLinkKey {
-  projectId: string;
+  projectId: string | null;
   skillId: string;
 }
 

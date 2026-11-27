@@ -10,7 +10,7 @@ using Microsoft.EntityFrameworkCore;
 namespace DevSheet.Api.Controllers;
 
 [ApiController, Route("api/me"), Authorize]
-public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkillService skills, AccountService accounts) : ControllerBase
+public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkillService skills, AccountSkillService accountSkills, AccountService accounts) : ControllerBase
 {
     private Guid Uid => Guid.Parse(User.FindFirst(ExternalAuth.UserIdClaim)!.Value);
 
@@ -25,7 +25,8 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
 
     /// <summary>
     /// What the overview page shows, in one call: counts and flags about the caller's own data. Confirmed skills
-    /// count only those on visible projects (what the public page shows); suggested skills count each skill once.
+    /// count only those on visible projects or confirmed account skills (what the public page shows); each skill
+    /// counts once.
     /// </summary>
     [HttpGet("summary")]
     public async Task<IActionResult> Summary()
@@ -38,9 +39,11 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
         int Projects(ProjectStatus s) => byStatus.FirstOrDefault(x => x.Status == s)?.Count ?? 0;
 
         var links = db.ProjectSkills.Where(l => l.Project!.UserId == uid);
+        var account = db.AccountSkills.Where(a => a.UserId == uid);
         var confirmedSkills = await links.Where(l => l.Status == LinkStatus.Confirmed && l.Project!.Status == ProjectStatus.Visible)
-            .Select(l => l.SkillId).Distinct().CountAsync();
-        var suggestedSkills = await links.Where(l => l.Status == LinkStatus.Suggested).Select(l => l.SkillId).Distinct().CountAsync();
+            .Select(l => l.SkillId).Union(account.Where(a => a.Status == LinkStatus.Confirmed).Select(a => a.SkillId)).CountAsync();
+        var suggestedSkills = await links.Where(l => l.Status == LinkStatus.Suggested).Select(l => l.SkillId)
+            .Union(account.Where(a => a.Status == LinkStatus.Suggested).Select(a => a.SkillId)).CountAsync();
         var github = await db.GithubConnections.Where(c => c.UserId == uid).Select(c => new { c.Login, c.LastSyncedAt }).FirstOrDefaultAsync();
 
         return Ok(new
@@ -161,7 +164,8 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
 
     /// <summary>
     /// Confirm, reject or put back several skill links at once (a whole skill, all of a project's suggestions, an
-    /// undo). All or nothing: 404 and no change when any link is not on one of my projects.
+    /// undo). A link without a projectId is the account skill. All or nothing: 404 and no change when any link is
+    /// not on one of my projects or account skills.
     /// </summary>
     [HttpPatch("skill-links")]
     public async Task<IActionResult> SetSkillLinks(SkillLinksDto dto)
@@ -172,7 +176,7 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
         if (keys.Count > ProjectSkillService.BulkMax) return BadRequest(new { error = $"Choose at most {ProjectSkillService.BulkMax} at a time." });
         var updated = await skills.SetStatusesAsync(Uid, keys, dto.Status);
         return updated is null
-            ? NotFound(new { error = "Some of these skills are no longer on your projects. Reload and try again." })
+            ? NotFound(new { error = "Some of these skills are no longer yours to change. Reload and try again." })
             : Ok(new { updated });
     }
 
@@ -197,6 +201,20 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
         {
             var result = await skills.AddManualAsync(Uid, projectId, dto.Name ?? "");
             return result is null ? NotFound() : Ok(result);
+        }
+        catch (ArgumentException e)
+        {
+            return BadRequest(new { error = e.Message });
+        }
+    }
+
+    /// <summary>Add a skill by name to my account skills (Confirmed): one I have that no project shows.</summary>
+    [HttpPost("account-skills")]
+    public async Task<IActionResult> AddAccountSkill(AddSkillDto dto)
+    {
+        try
+        {
+            return Ok(await accountSkills.AddAsync(Uid, dto.Name ?? ""));
         }
         catch (ArgumentException e)
         {

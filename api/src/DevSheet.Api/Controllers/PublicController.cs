@@ -36,7 +36,9 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
                     .OrderBy(ps => ps.Skill!.Name).Select(ps => ps.Skill!.Name)
             }).ToListAsync();
 
-        var matrix = SkillMatrix.Build(projects.Select(p => (p.Title, (IEnumerable<string>)p.Skills)));
+        var general = await db.AccountSkills.Where(a => a.UserId == u.Id && a.Status == LinkStatus.Confirmed)
+            .Select(a => a.Skill!.Name).ToListAsync();
+        var matrix = SkillMatrix.Build(projects.Select(p => (p.Title, (IEnumerable<string>)p.Skills)), general);
 
         // Privacy: email, location (with the country) and phone are public only when the owner opted in. Names/headline/summary
         // are public once the page is published.

@@ -41,8 +41,10 @@ public class CvDataService(AppDbContext db)
             })
             .ToListAsync(ct);
 
-        // Same ordering as the public matrix: most-used skills first.
-        var skills = SkillMatrix.Build(projects.Select(p => (p.Title, p.Skills))).Select(m => m.Name).ToList();
+        // Same as the public matrix: most-used skills first, then confirmed account skills no visible project uses.
+        var general = await db.AccountSkills.Where(a => a.UserId == userId && a.Status == LinkStatus.Confirmed)
+            .Select(a => a.Skill!.Name).ToListAsync(ct);
+        var skills = SkillMatrix.Build(projects.Select(p => (p.Title, p.Skills)), general).Select(m => m.Name).ToList();
 
         var languages = await db.Languages.Where(l => l.UserId == userId).Ordered().ToListAsync(ct);
         var certifications = await db.Certifications.Where(c => c.UserId == userId).NewestFirst().ToListAsync(ct);
