@@ -59,8 +59,8 @@ export interface PublicPortfolio {
     fullName: string; headline: string; summary: string;
     location: string | null; email: string | null; website: string | null; phone: string | null;
   } | null;
-  experience: { company: string; title: string; startDate: string; endDate: string | null; description: string }[];
-  education: { institution: string; degree: string; startDate: string | null; endDate: string | null }[];
+  experience: { company: string; title: string; location: string; startDate: string; endDate: string | null; description: string }[];
+  education: { institution: string; degree: string; fieldOfStudy: string; startDate: string | null; endDate: string | null }[];
   languages: {
     name: string; isMotherTongue: boolean;
     listening: number | null; reading: number | null; spokenInteraction: number | null;
@@ -81,10 +81,10 @@ export interface ProfileData {
 /** From GET /api/countries, sorted by name. */
 export interface Country { code: string; name: string; dialing: string }
 export interface ExperienceItem {
-  id: string; company: string; title: string; startDate: string; endDate: string | null; description: string;
+  id: string; company: string; title: string; location: string; startDate: string; endDate: string | null; description: string;
 }
 export interface EducationItem {
-  id: string; institution: string; degree: string; startDate: string | null; endDate: string | null;
+  id: string; institution: string; degree: string; fieldOfStudy: string; startDate: string | null; endDate: string | null;
 }
 
 export interface LanguageItem {

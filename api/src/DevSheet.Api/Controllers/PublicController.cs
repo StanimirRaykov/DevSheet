@@ -51,9 +51,9 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
             Website = p.Website.Length > 0 ? p.Website : null,
         };
         var experience = await db.WorkExperiences.Where(w => w.UserId == u.Id).NewestFirst()
-            .Select(w => new { w.Company, w.Title, w.StartDate, w.EndDate, w.Description }).ToListAsync();
+            .Select(w => new { w.Company, w.Title, w.Location, w.StartDate, w.EndDate, w.Description }).ToListAsync();
         var education = await db.Educations.Where(e => e.UserId == u.Id).NewestFirst()
-            .Select(e => new { e.Institution, e.Degree, e.StartDate, e.EndDate }).ToListAsync();
+            .Select(e => new { e.Institution, e.Degree, e.FieldOfStudy, e.StartDate, e.EndDate }).ToListAsync();
         var languages = await db.Languages.Where(l => l.UserId == u.Id).Ordered()
             .Select(l => new { l.Name, l.IsMotherTongue, l.Listening, l.Reading, l.SpokenInteraction, l.SpokenProduction, l.Writing })
             .ToListAsync();

@@ -56,8 +56,8 @@ public class CvDataService(AppDbContext db)
             showLocation ? CvFormat.Place(profile?.Location, profile?.CountryCode) : "",
             user.GithubConnection is { } gh ? $"github.com/{gh.Login}" : "",
             skills,
-            experience.Select(w => new CvExperience(w.Title, w.Company, w.StartDate, w.EndDate, w.Description)).ToList(),
-            education.Select(e => new CvEducation(e.Institution, e.Degree, e.StartDate, e.EndDate)).ToList(),
+            experience.Select(w => new CvExperience(w.Title, w.Company, w.StartDate, w.EndDate, w.Description, w.Location)).ToList(),
+            education.Select(e => new CvEducation(e.Institution, e.Degree, e.StartDate, e.EndDate, e.FieldOfStudy)).ToList(),
             projects.Take(MaxProjects).Select(p => new CvProject(p.Title, p.Description, p.Url, p.Skills.ToList())).ToList())
         {
             Languages = languages.Select(l => new CvLanguage(l.Name, l.IsMotherTongue,

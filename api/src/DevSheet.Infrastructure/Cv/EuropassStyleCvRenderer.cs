@@ -48,7 +48,7 @@ public static class EuropassStyleCvRenderer
                             Entry(c, CvFormat.Range(x.Start, x.End), item =>
                             {
                                 item.Item().Text($"{x.Title}").SemiBold();
-                                item.Item().Text(x.Company).FontColor(Muted);
+                                item.Item().Text(CvFormat.Employer(x.Company, x.Location)).FontColor(Muted);
                                 if (!string.IsNullOrWhiteSpace(x.Description)) item.Item().PaddingTop(2).Text(x.Description.Trim());
                             });
                     });
@@ -59,8 +59,9 @@ public static class EuropassStyleCvRenderer
                         foreach (var e in cv.Education)
                             Entry(c, CvFormat.Range(e.Start, e.End), item =>
                             {
-                                item.Item().Text(string.IsNullOrWhiteSpace(e.Degree) ? e.Institution : e.Degree).SemiBold();
-                                if (!string.IsNullOrWhiteSpace(e.Degree)) item.Item().Text(e.Institution).FontColor(Muted);
+                                var degree = CvFormat.Degree(e.Degree, e.FieldOfStudy);
+                                item.Item().Text(degree.Length == 0 ? e.Institution : degree).SemiBold();
+                                if (degree.Length > 0) item.Item().Text(e.Institution).FontColor(Muted);
                             });
                     });
 

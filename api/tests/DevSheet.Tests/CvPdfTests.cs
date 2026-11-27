@@ -39,6 +39,22 @@ public class CvPdfTests
     }
 
     [Fact]
+    public void Both_pdfs_show_where_a_job_was_and_the_field_of_study()
+    {
+        var cv = Empty() with
+        {
+            Experience = [new("Engineer", "Acme Corp", new(2023, 1, 1), null, "", "Sofia")],
+            Education = [new("Technical University of Sofia", "BSc", null, null, "Computer Science")],
+        };
+
+        foreach (var text in new[] { Text(ModernCvRenderer.Render(cv)), Text(EuropassStyleCvRenderer.Render(cv)) })
+        {
+            Assert.Contains("Sofia", text.Replace("Technical University of Sofia", ""));
+            Assert.Contains("BSc, Computer Science", text);
+        }
+    }
+
+    [Fact]
     public void Cyrillic_text_is_rendered()
     {
         var cv = Empty() with

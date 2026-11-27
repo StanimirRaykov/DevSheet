@@ -18,7 +18,7 @@ const base: PublicPortfolio = {
     { name: "C#", category: "Languages", projects: ["ledger-api"] },
     { name: "TypeScript", category: "Languages", projects: ["trail-maps"] },
   ],
-  experience: [{ company: "Rila Freight", title: "Backend developer", startDate: "2024-03-01", endDate: null, description: "" }],
+  experience: [{ company: "Rila Freight", title: "Backend developer", location: "", startDate: "2024-03-01", endDate: null, description: "" }],
   education: [],
   languages: [{ name: "English", isMotherTongue: false, listening: 5, reading: 5, spokenInteraction: 5, spokenProduction: 5, writing: 5 }],
   certifications: [],
@@ -57,6 +57,16 @@ describe("Portfolio", () => {
     render(<Portfolio data={base} />);
     const skills = screen.getByRole("region", { name: "Skills" });
     expect(within(skills).getByText(/used in ledger-api/)).toBeInTheDocument();
+  });
+
+  it("shows where a job was and what was studied", () => {
+    render(<Portfolio data={{
+      ...base,
+      experience: [{ ...base.experience[0], location: "Plovdiv" }],
+      education: [{ institution: "Technical University of Sofia", degree: "BSc", fieldOfStudy: "Computer Science", startDate: null, endDate: null }],
+    }} />);
+    expect(within(screen.getByRole("region", { name: "Experience" })).getByText(/^Plovdiv, /)).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Education" })).getByRole("heading", { name: "BSc, Computer Science, Technical University of Sofia" })).toBeVisible();
   });
 
   it("leaves out sections with nothing in them and shows CEFR levels", () => {

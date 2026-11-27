@@ -93,7 +93,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                     )}
                   />
                   <h3 className="font-medium text-ink">{x.title}, {x.company}</h3>
-                  <p className="text-sm text-graphite tabular-nums">{formatRange(x.startDate, x.endDate)}</p>
+                  <p className="text-sm text-graphite tabular-nums">{[x.location, formatRange(x.startDate, x.endDate)].filter(Boolean).join(", ")}</p>
                   {x.description && <p className="mt-2 max-w-prose text-sm leading-relaxed whitespace-pre-line text-ink">{x.description}</p>}
                 </li>
               ))}
@@ -106,7 +106,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
             <ul className="flex flex-col gap-4">
               {data.education.map((x) => (
                 <li key={`${x.institution}-${x.startDate}`} className="break-inside-avoid">
-                  <h3 className="font-medium text-ink">{x.degree ? `${x.degree}, ${x.institution}` : x.institution}</h3>
+                  <h3 className="font-medium text-ink">{[x.degree, x.fieldOfStudy, x.institution].filter(Boolean).join(", ")}</h3>
                   {formatRange(x.startDate, x.endDate) && <p className="text-sm text-graphite tabular-nums">{formatRange(x.startDate, x.endDate)}</p>}
                 </li>
               ))}

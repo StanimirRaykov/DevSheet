@@ -40,7 +40,7 @@ vi.mock("@/lib/client", () => ({
 }));
 
 const me: Me = { id: "u1", displayName: "Ana", avatarUrl: null, slug: "ana-petrova", isPublished: true, github: null };
-const job: ExperienceItem = { id: "j1", company: "Acme", title: "Developer", startDate: "2021-04-01", endDate: null, description: "APIs" };
+const job: ExperienceItem = { id: "j1", company: "Acme", title: "Developer", location: "", startDate: "2021-04-01", endDate: null, description: "APIs" };
 
 const renderView = (tab: ProfileTab = "experience") =>
   render(<MeProvider me={me}><ToastProvider><ProfileView initialTab={tab} /></ToastProvider></MeProvider>);
@@ -83,7 +83,7 @@ describe("ProfileView", () => {
     await userEvent.click(within(dialog()).getByRole("checkbox", { name: "I currently work here" }));
     await userEvent.click(within(dialog()).getByRole("button", { name: "Add experience" }));
 
-    expect(calls).toEqual(['POST /api/me/experience {"title":"Developer","company":"Acme","description":"","startDate":"2021-04-01","endDate":null}']);
+    expect(calls).toEqual(['POST /api/me/experience {"title":"Developer","company":"Acme","location":"","description":"","startDate":"2021-04-01","endDate":null}']);
     expect(await within(dialog()).findByRole("alert")).toHaveTextContent("This value could not be read.");
     expect(within(dialog()).getByRole("textbox", { name: "Company" })).toHaveAccessibleDescription("Must be at most 200 characters.");
   });
@@ -119,10 +119,11 @@ describe("ProfileView", () => {
     const title = within(dialog()).getByRole("textbox", { name: "Job title" });
     await userEvent.clear(title);
     await userEvent.type(title, "Senior developer");
+    await userEvent.type(within(dialog()).getByRole("textbox", { name: "Location" }), " Sofia ");
     await userEvent.click(within(dialog()).getByRole("button", { name: "Save changes" }));
 
-    expect(calls[0]).toBe('PUT /api/me/experience/j1 {"title":"Senior developer","company":"Acme","description":"APIs","startDate":"2021-04-01","endDate":null}');
-    expect(await screen.findByRole("button", { name: /^Edit Senior developer\b.*Acme/ })).toBeInTheDocument();
+    expect(calls[0]).toBe('PUT /api/me/experience/j1 {"title":"Senior developer","company":"Acme","location":"Sofia","description":"APIs","startDate":"2021-04-01","endDate":null}');
+    expect(await screen.findByRole("button", { name: /^Edit Senior developer\b.*Acme, Sofia/ })).toBeInTheDocument();
   });
 
   it("asks before deleting, then offers Undo that creates the entry again", async () => {
@@ -138,7 +139,7 @@ describe("ProfileView", () => {
     expect(screen.queryByRole("button", { name: /^Edit Developer\b.*Acme/ })).not.toBeInTheDocument();
 
     await userEvent.click(within(toast).getByRole("button", { name: "Undo" }));
-    expect(calls[1]).toBe('POST /api/me/experience {"company":"Acme","title":"Developer","startDate":"2021-04-01","endDate":null,"description":"APIs"}');
+    expect(calls[1]).toBe('POST /api/me/experience {"company":"Acme","title":"Developer","location":"","startDate":"2021-04-01","endDate":null,"description":"APIs"}');
     expect(await screen.findByRole("button", { name: /^Edit Developer\b.*Acme/ })).toBeInTheDocument();
   });
 
