@@ -37,6 +37,7 @@ public class AccountSettingsApiTests(WebApplicationFactory<Program> factory) : I
         user.Educations.Add(new Education { UserId = user.Id, Institution = "TU", Degree = "BSc" });
         user.Languages.Add(new Language { UserId = user.Id, Name = "English" });
         user.Certifications.Add(new Certification { UserId = user.Id, Name = "Cert", Issuer = "Org" });
+        user.AccountSkills.Add(new AccountSkill { UserId = user.Id, SkillId = skill.Id, Source = SkillSources.LinkedIn });
         db.Users.Add(user);
         db.ProjectSkills.Add(new ProjectSkill { ProjectId = project.Id, SkillId = skill.Id, Status = LinkStatus.Confirmed });
         await db.SaveChangesAsync();
@@ -209,6 +210,7 @@ public class AccountSettingsApiTests(WebApplicationFactory<Program> factory) : I
             Assert.Equal(expected, await check.Educations.CountAsync(x => x.UserId == id));
             Assert.Equal(expected, await check.Languages.CountAsync(x => x.UserId == id));
             Assert.Equal(expected, await check.Certifications.CountAsync(x => x.UserId == id));
+            Assert.Equal(expected, await check.AccountSkills.CountAsync(x => x.UserId == id));
         }
         Assert.True(await check.Skills.AnyAsync(s => s.Id == skill.Id)); // the shared skill catalogue stays
         Assert.Equal(0, await check.ProjectSkills.CountAsync(x => x.Project == null)); // nothing left dangling

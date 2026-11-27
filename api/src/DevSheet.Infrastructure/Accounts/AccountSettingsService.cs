@@ -130,7 +130,7 @@ public class AccountSettingsService(AppDbContext db)
     /// <summary>
     /// Deletes the account and everything it owns, in one transaction. Projects go first because they point at
     /// repositories without a cascade; the rest (logins, GitHub connection and its token, profile, repositories,
-    /// work history, education, languages, certifications) cascades from the user row. Nothing is revoked at
+    /// work history, education, languages, certifications, account skills) cascades from the user row. Nothing is revoked at
     /// GitHub or Google: the stored token is simply gone. Returns false when there was no such account.
     /// </summary>
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken ct = default)

@@ -34,6 +34,18 @@ CREATE TABLE "SkillAliases" (
 );
 
 
+CREATE TABLE "AccountSkills" (
+    "UserId" uuid NOT NULL,
+    "SkillId" uuid NOT NULL,
+    "Status" integer NOT NULL,
+    "Source" character varying(20) NOT NULL,
+    "CreatedAt" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_AccountSkills" PRIMARY KEY ("UserId", "SkillId"),
+    CONSTRAINT "FK_AccountSkills_Skills_SkillId" FOREIGN KEY ("SkillId") REFERENCES "Skills" ("Id") ON DELETE CASCADE,
+    CONSTRAINT "FK_AccountSkills_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+);
+
+
 CREATE TABLE "AccountTokens" (
     "Id" uuid NOT NULL,
     "UserId" uuid NOT NULL,
@@ -64,6 +76,7 @@ CREATE TABLE "Educations" (
     "UserId" uuid NOT NULL,
     "Institution" text NOT NULL,
     "Degree" text NOT NULL,
+    "FieldOfStudy" text NOT NULL,
     "StartDate" date,
     "EndDate" date,
     CONSTRAINT "PK_Educations" PRIMARY KEY ("Id"),
@@ -167,6 +180,7 @@ CREATE TABLE "WorkExperiences" (
     "UserId" uuid NOT NULL,
     "Company" text NOT NULL,
     "Title" text NOT NULL,
+    "Location" text NOT NULL,
     "StartDate" date NOT NULL,
     "EndDate" date,
     "Description" text NOT NULL,
@@ -197,6 +211,9 @@ CREATE TABLE "ProjectSkills" (
     CONSTRAINT "FK_ProjectSkills_Projects_ProjectId" FOREIGN KEY ("ProjectId") REFERENCES "Projects" ("Id") ON DELETE CASCADE,
     CONSTRAINT "FK_ProjectSkills_Skills_SkillId" FOREIGN KEY ("SkillId") REFERENCES "Skills" ("Id") ON DELETE CASCADE
 );
+
+
+CREATE INDEX "IX_AccountSkills_SkillId" ON "AccountSkills" ("SkillId");
 
 
 CREATE UNIQUE INDEX "IX_AccountTokens_TokenHash" ON "AccountTokens" ("TokenHash");

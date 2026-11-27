@@ -38,4 +38,5 @@ public class User
     public List<Education> Educations { get; set; } = new();
     public List<Language> Languages { get; set; } = new();
     public List<Certification> Certifications { get; set; } = new();
+    public List<AccountSkill> AccountSkills { get; set; } = new();
 }

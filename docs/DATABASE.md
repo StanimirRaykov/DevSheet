@@ -27,9 +27,11 @@ erDiagram
     Users ||--o{ Educations : has
     Users ||--o{ Languages : speaks
     Users ||--o{ Certifications : holds
+    Users ||--o{ AccountSkills : "has skills"
     GithubRepos |o--o{ Projects : "backs"
     Projects ||--o{ ProjectSkills : uses
     Skills ||--o{ ProjectSkills : "linked by"
+    Skills ||--o{ AccountSkills : "held by"
     Skills ||--o{ SkillAliases : "known as"
 
     Users {
@@ -132,11 +134,19 @@ erDiagram
         uuid SkillId PK,FK
         int Status "0 Suggested, 1 Confirmed, 2 Rejected"
     }
+    AccountSkills {
+        uuid UserId PK,FK
+        uuid SkillId PK,FK
+        int Status "0 Suggested, 1 Confirmed, 2 Rejected"
+        varchar(20) Source "manual or linkedin"
+        timestamptz CreatedAt
+    }
     WorkExperiences {
         uuid Id PK
         uuid UserId FK
         text Company
         text Title
+        text Location "empty when not given"
         date StartDate
         date EndDate "null = present"
         text Description
@@ -146,6 +156,7 @@ erDiagram
         uuid UserId FK
         text Institution
         text Degree
+        text FieldOfStudy "empty when not given"
         date StartDate
         date EndDate
     }
@@ -181,6 +192,9 @@ erDiagram
 - **Skill links keep their state.** `ProjectSkills` rows are never deleted by sync. `Rejected` rows are
   kept so a dismissed suggestion is not proposed again; `Confirmed` rows survive even if the language
   later disappears from the repo.
+- **Account skills.** `AccountSkills` holds skills that belong to the person rather than to a project, such as the
+  ones listed on LinkedIn. They follow the same states as project links: an import adds them as `Suggested`, only
+  `Confirmed` ones are shown, and `Rejected` rows are kept so the next import does not suggest them again.
 - **Skills are canonical.** `Skills` is a seeded list; `SkillAliases` maps alternative spellings and
   GitHub language names (e.g. `dockerfile`, `plpgsql`) to a skill. Skills are never created from raw GitHub strings.
 - **Privacy flags.** `Profiles.ShowEmailPublicly`, `ShowLocationPublicly` and `ShowPhonePublicly` default to false; the
