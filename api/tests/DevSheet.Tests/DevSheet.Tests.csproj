@@ -26,6 +26,8 @@
   <ItemGroup>
     <!-- Unofficial Europass XSD (CC-BY-4.0, see Europass/NOTICE.md), used to validate the XML export. -->
     <None Include="Europass\*.xsd" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A fictional LinkedIn data export, zipped by the tests. -->
+    <None Include="Fixtures\LinkedIn\*.csv" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
