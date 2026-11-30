@@ -53,6 +53,14 @@ describe("Portfolio", () => {
     expect(screen.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", expect.stringContaining("/api/public/ana-petrova/cv.pdf"));
   });
 
+  it("shows an imported project without a link as plain text", () => {
+    const thesis = { title: "Thesis tracker", description: "Kept on a USB stick", url: "", stars: 0, languagesJson: "{}", skills: [] };
+    render(<Portfolio data={{ ...base, projects: [...base.projects, thesis] }} />);
+    expect(screen.getByText("Thesis tracker")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Thesis tracker" })).toBeNull();
+    expect(screen.getByRole("link", { name: "ledger-api" })).toHaveAttribute("href", "https://github.com/ana/ledger-api");
+  });
+
   it("names the projects each skill was used in, for screen readers", () => {
     render(<Portfolio data={base} />);
     const skills = screen.getByRole("region", { name: "Skills" });

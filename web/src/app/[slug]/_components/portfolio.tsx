@@ -73,7 +73,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
           <Section id="projects" title="Projects">
             <ol className="grid gap-4 sm:grid-cols-2 print:grid-cols-3 print:gap-2">
               {data.projects.map((p, i) => (
-                <li key={p.url} className="break-inside-avoid">
+                <li key={`${i}-${p.title}`} className="break-inside-avoid">
                   <ProjectCard project={p} number={i + 1} />
                 </li>
               ))}
@@ -215,8 +215,10 @@ function ProjectCard({ project, number }: { project: PublicPortfolio["projects"]
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-code text-[0.9375rem] font-medium break-words text-ink">
           <span aria-hidden className="mr-2 text-graphite tabular-nums">{number}</span>
-          {/* The whole card is the link; the title names it. */}
-          <a href={project.url} className="after:absolute after:inset-0 after:rounded-panel group-hover:text-accent">{project.title}</a>
+          {/* The whole card is the link; the title names it. A project imported without a link is plain text. */}
+          {project.url
+            ? <a href={project.url} className="after:absolute after:inset-0 after:rounded-panel group-hover:text-accent">{project.title}</a>
+            : project.title}
         </h3>
         {project.stars > 0 && (
           <span className="flex shrink-0 items-center gap-1 text-sm text-graphite tabular-nums">

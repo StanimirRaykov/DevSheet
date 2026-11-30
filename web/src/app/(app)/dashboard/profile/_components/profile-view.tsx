@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useMe } from "@/components/me-provider";
-import { Button, Select, Skeleton, Tabs } from "@/components/ui";
+import { Button, Select, Skeleton, Tabs, buttonClasses } from "@/components/ui";
 import type { CertificationItem, EducationItem, ExperienceItem, LanguageItem, ProfileData } from "@/lib/api";
 import { send } from "@/lib/client";
 import { refreshPublicPages } from "../../../settings/actions";
@@ -72,9 +73,12 @@ export function ProfileView({ initialTab }: { initialTab: ProfileTab }) {
     setData((d) => (d && d !== "error" ? { ...d, [key]: fn(d[key]) } : d));
 
   const header = (
-    <header className="flex max-w-prose flex-col gap-1">
-      <h1 className="font-serif text-title font-semibold text-ink">Profile</h1>
-      <p className="text-sm text-graphite">What your CV and public page say about you, besides your projects and skills.</p>
+    <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex max-w-prose flex-col gap-1">
+        <h1 className="font-serif text-title font-semibold text-ink">Profile</h1>
+        <p className="text-sm text-graphite">What your CV and public page say about you, besides your projects and skills.</p>
+      </div>
+      <Link href="/dashboard/profile/import" className={buttonClasses("secondary", "sm")}>Import from LinkedIn</Link>
     </header>
   );
 

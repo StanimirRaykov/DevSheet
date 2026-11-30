@@ -22,6 +22,8 @@ export interface DashboardProject {
   sourceMissing: boolean;
   /** Last push to the repository on GitHub; null when GitHub never said. */
   pushedAt: string | null;
+  /** Synced from a GitHub repository. False for a project imported from LinkedIn: no stars, languages or push date, and maybe no link. */
+  fromGithub: boolean;
   skills: DashboardSkill[];
 }
 

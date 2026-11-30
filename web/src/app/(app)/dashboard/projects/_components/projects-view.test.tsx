@@ -28,7 +28,7 @@ vi.mock("@/lib/client", () => ({
 const ok = <T,>(data: T): SendResult<T> => ({ ok: true, status: 200, data, errors: {} });
 const project = (id: string, status: ProjectStatus, extra: Partial<DashboardProject> = {}): DashboardProject => ({
   id, title: id, status, description: null, url: `https://github.com/ana/${id}`, stars: 0, languagesJson: '{"C#":100}',
-  sourceMissing: false, pushedAt: null, skills: [], ...extra,
+  sourceMissing: false, pushedAt: null, fromGithub: true, skills: [], ...extra,
 });
 const me: Me = { id: "u1", displayName: "Ana", avatarUrl: null, slug: "ana-petrova", isPublished: true, github: { login: "ana", lastSyncedAt: null } };
 
@@ -173,5 +173,17 @@ describe("ProjectsView", () => {
     expect(within(panel).queryByText("Go")).not.toBeInTheDocument();
     expect(within(panel).getByRole("link", { name: "Manage skills" })).toHaveAttribute("href", "/dashboard/skills");
     expect(within(panel).getByRole("link", { name: /Open on GitHub/ })).toHaveAttribute("href", "https://github.com/ana/api-gateway");
+  });
+
+  it("shows an imported project without GitHub details", async () => {
+    api([project("thesis", 0, { fromGithub: false, url: "", languagesJson: "{}" })]);
+    renderView();
+    expect(await screen.findByText("Imported, not on GitHub")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "thesis" }));
+
+    const panel = await screen.findByRole("dialog", { name: "thesis" });
+    expect(within(panel).getByText(/Imported from LinkedIn/)).toBeInTheDocument();
+    expect(within(panel).queryByText("Stars")).not.toBeInTheDocument();
+    expect(within(panel).queryByRole("link", { name: /Open/ })).not.toBeInTheDocument();
   });
 });

@@ -280,6 +280,7 @@ export function DoneStep({ slug, published, onBack, onFinish, finishing }: { slu
   const links = [
     { href: "/dashboard/skills", title: "Skills", text: "Confirm the skills suggested from your projects." },
     { href: "/dashboard/profile", title: "Profile", text: "Add a summary, work history and education for your CV." },
+    { href: "/dashboard/profile/import", title: "Import from LinkedIn", text: "Bring in your jobs, education and skills from a LinkedIn data export. You review it first." },
     { href: "/settings?tab=public-page", title: `Your page at /${slug}`, text: published ? "Published. Choose what it shows in Settings." : "Publish it when it looks right. Until then only you can see it." },
   ];
   return (
