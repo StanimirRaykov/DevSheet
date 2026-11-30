@@ -36,13 +36,15 @@ public class CvDataService(AppDbContext db)
             {
                 Title = p.TitleOverride ?? p.GithubRepo!.Name,
                 Description = p.DescriptionOverride ?? p.GithubRepo!.Description,
-                Url = p.GithubRepo!.HtmlUrl,
+                Url = p.Url ?? p.GithubRepo!.HtmlUrl ?? "",
                 Skills = p.Skills.Where(ps => ps.Status == LinkStatus.Confirmed).OrderBy(ps => ps.Skill!.Name).Select(ps => ps.Skill!.Name),
             })
             .ToListAsync(ct);
 
-        // Same ordering as the public matrix: most-used skills first.
-        var skills = SkillMatrix.Build(projects.Select(p => (p.Title, p.Skills))).Select(m => m.Name).ToList();
+        // Same as the public matrix: most-used skills first, then confirmed account skills no visible project uses.
+        var general = await db.AccountSkills.Where(a => a.UserId == userId && a.Status == LinkStatus.Confirmed)
+            .Select(a => a.Skill!.Name).ToListAsync(ct);
+        var skills = SkillMatrix.Build(projects.Select(p => (p.Title, p.Skills)), general).Select(m => m.Name).ToList();
 
         var languages = await db.Languages.Where(l => l.UserId == userId).Ordered().ToListAsync(ct);
         var certifications = await db.Certifications.Where(c => c.UserId == userId).NewestFirst().ToListAsync(ct);
@@ -56,8 +58,8 @@ public class CvDataService(AppDbContext db)
             showLocation ? CvFormat.Place(profile?.Location, profile?.CountryCode) : "",
             user.GithubConnection is { } gh ? $"github.com/{gh.Login}" : "",
             skills,
-            experience.Select(w => new CvExperience(w.Title, w.Company, w.StartDate, w.EndDate, w.Description)).ToList(),
-            education.Select(e => new CvEducation(e.Institution, e.Degree, e.StartDate, e.EndDate)).ToList(),
+            experience.Select(w => new CvExperience(w.Title, w.Company, w.StartDate, w.EndDate, w.Description, w.Location)).ToList(),
+            education.Select(e => new CvEducation(e.Institution, e.Degree, e.StartDate, e.EndDate, e.FieldOfStudy)).ToList(),
             projects.Take(MaxProjects).Select(p => new CvProject(p.Title, p.Description, p.Url, p.Skills.ToList())).ToList())
         {
             Languages = languages.Select(l => new CvLanguage(l.Name, l.IsMotherTongue,

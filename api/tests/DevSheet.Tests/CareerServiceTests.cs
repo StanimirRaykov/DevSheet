@@ -167,7 +167,8 @@ public class CareerServiceTests
         var svc = new CareerService(t.Db);
         var e = (await svc.CreateEducationAsync(u.Id, new("TU", "BSc", Jan, Jun))).Value!;
 
-        Assert.Equal("MSc", (await svc.UpdateEducationAsync(u.Id, e.Id, new("TU", "MSc", Jan, Jun))).Value!.Degree);
+        var updated = (await svc.UpdateEducationAsync(u.Id, e.Id, new("TU", "MSc", Jan, Jun, "  Computer Science "))).Value!;
+        Assert.Equal(("MSc", "Computer Science"), (updated.Degree, updated.FieldOfStudy));
         Assert.Single(await svc.ListEducationAsync(u.Id));
         Assert.True(await svc.DeleteEducationAsync(u.Id, e.Id));
         Assert.Empty(await svc.ListEducationAsync(u.Id));

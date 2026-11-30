@@ -38,6 +38,7 @@ public static class CareerValidator
         var e = new Errors();
         e.Required("company", i.Company, ShortMax);
         e.Required("title", i.Title, ShortMax);
+        e.MaxLength("location", i.Location, ShortMax);
         e.MaxLength("description", i.Description, LongMax);
         if (i.StartDate is null) e.Add("startDate", "Start date is required.");
         e.DateOrder("endDate", i.StartDate, i.EndDate);
@@ -49,6 +50,7 @@ public static class CareerValidator
         var e = new Errors();
         e.Required("institution", i.Institution, ShortMax);
         e.MaxLength("degree", i.Degree, ShortMax);
+        e.MaxLength("fieldOfStudy", i.FieldOfStudy, ShortMax);
         e.DateOrder("endDate", i.StartDate, i.EndDate);
         return e.Result;
     }

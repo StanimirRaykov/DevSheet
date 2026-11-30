@@ -110,23 +110,25 @@ export function checkAbout(f: AboutForm): Errors {
   return e;
 }
 
-export interface ExperienceForm { company: string; title: string; startDate: string; endDate: string; current: boolean; description: string }
+export interface ExperienceForm { company: string; title: string; location: string; startDate: string; endDate: string; current: boolean; description: string }
 
 export function checkExperience(f: ExperienceForm): Errors {
   const e: Errors = {};
   required(e, "title", f.title);
   required(e, "company", f.company);
+  maxLength(e, "location", f.location);
   Object.assign(e, checkPeriod(f.startDate, f.endDate, { ongoing: f.current, startRequired: true, endRequired: true }));
   maxLength(e, "description", f.description, LONG_MAX);
   return e;
 }
 
-export interface EducationForm { institution: string; degree: string; startDate: string; endDate: string }
+export interface EducationForm { institution: string; degree: string; fieldOfStudy: string; startDate: string; endDate: string }
 
 export function checkEducation(f: EducationForm): Errors {
   const e: Errors = {};
   required(e, "institution", f.institution);
   maxLength(e, "degree", f.degree);
+  maxLength(e, "fieldOfStudy", f.fieldOfStudy);
   Object.assign(e, checkPeriod(f.startDate, f.endDate));
   return e;
 }

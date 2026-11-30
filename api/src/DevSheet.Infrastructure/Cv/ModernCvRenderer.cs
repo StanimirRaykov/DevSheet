@@ -49,6 +49,8 @@ public static class ModernCvRenderer
                                     r.RelativeItem().Text($"{x.Title} · {x.Company}").SemiBold();
                                     r.AutoItem().Text(CvFormat.Range(x.Start, x.End)).FontColor(Muted).FontSize(9);
                                 });
+                                if (!string.IsNullOrWhiteSpace(x.Location))
+                                    item.Item().Text(x.Location.Trim()).FontColor(Muted).FontSize(9);
                                 if (!string.IsNullOrWhiteSpace(x.Description))
                                     item.Item().PaddingTop(2).Text(x.Description.Trim());
                             });
@@ -63,6 +65,7 @@ public static class ModernCvRenderer
                                 item.Item().Text(t =>
                                 {
                                     t.Span(p.Title).SemiBold();
+                                    if (string.IsNullOrWhiteSpace(p.Url)) return; // an imported project may have no link
                                     t.Span("  ");
                                     t.Hyperlink(p.Url, p.Url).FontSize(8).FontColor(Accent).Underline();
                                 });
@@ -79,7 +82,8 @@ public static class ModernCvRenderer
                         foreach (var e in cv.Education)
                             c.Item().EnsureSpace(30).Row(r =>
                             {
-                                var title = string.IsNullOrWhiteSpace(e.Degree) ? e.Institution : $"{e.Institution} · {e.Degree}";
+                                var degree = CvFormat.Degree(e.Degree, e.FieldOfStudy);
+                                var title = degree.Length == 0 ? e.Institution : $"{e.Institution} · {degree}";
                                 r.RelativeItem().Text(title).SemiBold();
                                 r.AutoItem().Text(CvFormat.Range(e.Start, e.End)).FontColor(Muted).FontSize(9);
                             });

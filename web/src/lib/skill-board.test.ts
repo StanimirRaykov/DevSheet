@@ -75,3 +75,45 @@ describe("statuses for undo", () => {
     ]);
   });
 });
+
+describe("account skills", () => {
+  const withAccount = (name: string, status: LinkStatus, projects: ReturnType<typeof link>[] = []): SkillSummary =>
+    ({ ...skill(name, "Other", projects), account: { status, source: "linkedin" } });
+  const list = [
+    withAccount("Team leadership", 0),
+    withAccount("Kubernetes", 1),
+    withAccount("Go", 0, [link("cli", 1)]),
+    withAccount("COBOL", 2),
+    withAccount("Docker", 2, [link("api", 0)]),
+  ];
+  const board = skillBoard(list);
+
+  it("queues an imported suggestion with its source and its account link", () => {
+    const leadership = board.suggestions.find((s) => s.name === "Team leadership")!;
+    expect(leadership).toMatchObject({ fromAccount: "linkedin", projects: [], alreadyConfirmed: false });
+    expect(linksOf(leadership)).toEqual([{ projectId: null, skillId: "Team leadership" }]);
+    expect(board.suggestions.find((s) => s.name === "Go")).toMatchObject({ alreadyConfirmed: true });
+  });
+
+  it("shows a confirmed account skill as general, with no projects needed", () => {
+    expect(board.confirmed[0].skills.find((s) => s.name === "Kubernetes")).toMatchObject({
+      general: true, onPage: [], links: [{ projectId: null, skillId: "Kubernetes" }],
+    });
+  });
+
+  it("lists as rejected only what is rejected everywhere, account included", () => {
+    expect(board.rejected.map((r) => [r.name, r.links])).toEqual([["COBOL", [{ projectId: null, skillId: "COBOL" }]]]);
+    // Docker is rejected on the account but still suggested on a project.
+    expect(board.suggestions.map((s) => s.name)).toContain("Docker");
+  });
+
+  it("changes the account link and puts it back for undo", () => {
+    const links = linksOf(board.suggestions.find((s) => s.name === "Team leadership")!);
+    const before = statusesOf(list, links);
+    expect([...before]).toEqual([["account:Team leadership", 0]]);
+    const changed = withLinkStatuses(list, new Map([["account:Team leadership", 1 as LinkStatus]]));
+    expect(changed[0].account?.status).toBe(1);
+    expect(withLinkStatuses(changed, before)).toEqual(list);
+    expect(groupByStatus(before)).toEqual([[0, [{ projectId: null, skillId: "Team leadership" }]]]);
+  });
+});

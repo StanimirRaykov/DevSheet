@@ -61,19 +61,19 @@ public static class DemoSeeder
 
         db.WorkExperiences.Add(new WorkExperience
         {
-            UserId = user.Id, Company = "Rila Freight", Title = "Backend developer",
+            UserId = user.Id, Company = "Rila Freight", Title = "Backend developer", Location = "Plovdiv",
             StartDate = new DateOnly(2024, 3, 1),
             Description = "Shipment tracking API in ASP.NET Core and PostgreSQL. Cut the nightly reconciliation job from 40 to 6 minutes.",
         });
         db.WorkExperiences.Add(new WorkExperience
         {
-            UserId = user.Id, Company = "Maritsa Software", Title = "Junior developer",
+            UserId = user.Id, Company = "Maritsa Software", Title = "Junior developer", Location = "Remote",
             StartDate = new DateOnly(2022, 7, 1), EndDate = new DateOnly(2024, 2, 1),
             Description = "Internal tools in TypeScript and React; first on-call rotation.",
         });
         db.Educations.Add(new Education
         {
-            UserId = user.Id, Institution = "Maritsa Technical College", Degree = "BSc Computer Systems",
+            UserId = user.Id, Institution = "Maritsa Technical College", Degree = "BSc", FieldOfStudy = "Computer Systems",
             StartDate = new DateOnly(2018, 9, 1), EndDate = new DateOnly(2022, 6, 1),
         });
         db.Languages.Add(new Language { UserId = user.Id, Name = "Bulgarian", IsoCode = "bg", IsMotherTongue = true });

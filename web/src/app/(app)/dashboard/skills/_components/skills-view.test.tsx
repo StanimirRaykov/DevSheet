@@ -154,13 +154,24 @@ describe("SkillsView", () => {
     expect(calls).toContain('POST /api/me/projects/draft/skills {"name":"Docker"}');
   });
 
-  it("asks for a project before adding", async () => {
-    api([]);
+  it("adds a skill with no project ticked as a general skill", async () => {
+    api([], (path) => (path === "/api/me/account-skills" ? ok({ skillId: "Docker", name: "Docker", status: 1 }) : fail));
     renderView();
     await userEvent.type(await screen.findByRole("combobox", { name: "Skill" }), "Docker");
-    await userEvent.click(screen.getByRole("button", { name: "Add skill" }));
+    await userEvent.click(screen.getByRole("button", { name: "Add as general skill" }));
 
-    expect(screen.getByText("Tick at least one project that uses it.")).toBeInTheDocument();
-    expect(calls.some((c) => c.startsWith("POST"))).toBe(false);
+    expect(calls).toContain('POST /api/me/account-skills {"name":"Docker"}');
+    expect(await screen.findByText("Docker added as a general skill")).toBeInTheDocument();
+    expect(refreshed).toEqual([["ana-petrova"]]);
+  });
+
+  it("queues a LinkedIn suggestion and confirms it as an account skill", async () => {
+    api([{ ...skill("Team leadership", "Other"), account: { status: 0, source: "linkedin" } }]);
+    renderView();
+    const row = await within(await screen.findByRole("list", { name: "Suggested skills" })).findByRole("listitem", { name: /Team leadership, found in your LinkedIn import/ });
+    await userEvent.click(within(row).getByRole("button", { name: "Confirm Team leadership" }));
+
+    expect(patches()).toEqual(['PATCH /api/me/skill-links {"links":[{"projectId":null,"skillId":"Team leadership"}],"status":1}']);
+    expect(await screen.findByRole("button", { name: "Team leadership, on your page as a general skill" })).toBeInTheDocument();
   });
 });

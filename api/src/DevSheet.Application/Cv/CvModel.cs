@@ -11,8 +11,8 @@ public record CvLanguage(
 }
 public record CvCertification(string Name, string Issuer, DateOnly? Date, string? Url);
 public record CvProject(string Title, string? Description, string Url, IReadOnlyList<string> Skills);
-public record CvExperience(string Title, string Company, DateOnly Start, DateOnly? End, string Description);
-public record CvEducation(string Institution, string Degree, DateOnly? Start, DateOnly? End);
+public record CvExperience(string Title, string Company, DateOnly Start, DateOnly? End, string Description, string Location = "");
+public record CvEducation(string Institution, string Degree, DateOnly? Start, DateOnly? End, string FieldOfStudy = "");
 
 /// <summary>
 /// Everything a CV template needs, already filtered to what may appear: only Visible projects, only Confirmed skills.

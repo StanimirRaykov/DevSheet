@@ -26,6 +26,8 @@ export interface Suggestion {
   projects: { projectId: string; title: string }[];
   /** Already confirmed on other projects: confirming here only adds projects. */
   alreadyConfirmed: boolean;
+  /** Suggested as an account skill by an import ("linkedin"), or null when only projects suggest it. */
+  fromAccount: string | null;
 }
 
 export interface ConfirmedSkill {
@@ -35,6 +37,8 @@ export interface ConfirmedSkill {
   onPage: string[];
   /** Pending or hidden projects with the skill confirmed: kept, but not shown on the page. */
   offPage: string[];
+  /** A confirmed account skill: on the public page and CV even when no visible project uses it. */
+  general: boolean;
   /** Every confirmed link, to remove the skill from all its projects at once. */
   links: SkillLinkKey[];
 }
@@ -43,7 +47,13 @@ export interface RejectedSkill {
   skillId: string;
   name: string;
   projects: { projectId: string; title: string }[];
+  /** Rejected as an account skill too (an import suggested it). */
+  account: boolean;
+  links: SkillLinkKey[];
 }
+
+/** The account link of a skill, when it is one of the account skills. */
+const accountLink = (skillId: string): SkillLinkKey => ({ projectId: null, skillId });
 
 export interface SkillBoard {
   suggestions: Suggestion[];
@@ -63,26 +73,35 @@ export function skillBoard(skills: SkillSummary[]): SkillBoard {
     const suggested = byStatus(SUGGESTED);
     const confirmed = byStatus(CONFIRMED);
     const declined = byStatus(REJECTED);
+    const account = s.account?.status;
+    const toKey = (p: { projectId: string }) => ({ projectId: p.projectId, skillId: s.skillId });
 
-    if (suggested.length > 0) {
+    if (suggested.length > 0 || account === SUGGESTED) {
       suggestions.push({
-        skillId: s.skillId, name: s.name, category: s.category, alreadyConfirmed: confirmed.length > 0,
+        skillId: s.skillId, name: s.name, category: s.category,
+        alreadyConfirmed: confirmed.length > 0 || account === CONFIRMED,
+        fromAccount: account === SUGGESTED ? s.account!.source : null,
         projects: suggested.map((p) => ({ projectId: p.projectId, title: p.projectTitle })),
       });
     }
-    if (confirmed.length > 0) {
+    if (confirmed.length > 0 || account === CONFIRMED) {
       const list = groups.get(s.category) ?? [];
       list.push({
-        skillId: s.skillId, name: s.name,
+        skillId: s.skillId, name: s.name, general: account === CONFIRMED,
         onPage: confirmed.filter((p) => p.projectStatus === 1).map((p) => p.projectTitle),
         offPage: confirmed.filter((p) => p.projectStatus !== 1).map((p) => p.projectTitle),
-        links: confirmed.map((p) => ({ projectId: p.projectId, skillId: s.skillId })),
+        links: [...confirmed.map(toKey), ...(account === CONFIRMED ? [accountLink(s.skillId)] : [])],
       });
       groups.set(s.category, list);
     }
     // Rejected everywhere it was found: nothing else to decide, so it can only be restored.
-    if (declined.length > 0 && suggested.length === 0 && confirmed.length === 0) {
-      rejected.push({ skillId: s.skillId, name: s.name, projects: declined.map((p) => ({ projectId: p.projectId, title: p.projectTitle })) });
+    const anyOpen = suggested.length > 0 || confirmed.length > 0 || account === SUGGESTED || account === CONFIRMED;
+    if ((declined.length > 0 || account === REJECTED) && !anyOpen) {
+      rejected.push({
+        skillId: s.skillId, name: s.name, account: account === REJECTED,
+        projects: declined.map((p) => ({ projectId: p.projectId, title: p.projectTitle })),
+        links: [...declined.map(toKey), ...(account === REJECTED ? [accountLink(s.skillId)] : [])],
+      });
     }
   }
 
@@ -92,6 +111,7 @@ export function skillBoard(skills: SkillSummary[]): SkillBoard {
   };
   const confirmed = [...groups.entries()]
     .sort((a, b) => rank(a[0]) - rank(b[0]))
+    // Most visible projects first; a general skill with none comes after those that have some.
     .map(([category, list]) => ({ category, skills: [...list].sort((a, b) => b.onPage.length - a.onPage.length) }));
   return { suggestions, confirmed, rejected };
 }
@@ -109,11 +129,14 @@ export function suggestionsByProject(suggestions: Suggestion[]): { projectId: st
   return [...map.values()].sort((a, b) => b.links.length - a.links.length || a.title.localeCompare(b.title));
 }
 
-/** The links a decision on one suggestion changes: the skill on every project it waits on. */
-export const linksOf = (s: Pick<Suggestion, "skillId" | "projects">): SkillLinkKey[] =>
-  s.projects.map((p) => ({ projectId: p.projectId, skillId: s.skillId }));
+/** The links a decision on one suggestion changes: the skill on every project it waits on, and the account skill. */
+export const linksOf = (s: Pick<Suggestion, "skillId" | "projects" | "fromAccount">): SkillLinkKey[] => [
+  ...s.projects.map((p) => ({ projectId: p.projectId, skillId: s.skillId })),
+  ...(s.fromAccount !== null ? [accountLink(s.skillId)] : []),
+];
 
-export const linkKey = (l: SkillLinkKey) => `${l.projectId}:${l.skillId}`;
+const ACCOUNT = "account";
+export const linkKey = (l: SkillLinkKey) => `${l.projectId ?? ACCOUNT}:${l.skillId}`;
 
 /** The current status of each of these links (key -> status), to put them back later. */
 export function statusesOf(skills: SkillSummary[], links: SkillLinkKey[]): Map<string, LinkStatus> {
@@ -124,6 +147,10 @@ export function statusesOf(skills: SkillSummary[], links: SkillLinkKey[]): Map<s
       const key = linkKey({ projectId: p.projectId, skillId: s.skillId });
       if (wanted.has(key)) found.set(key, p.status);
     }
+  for (const s of skills) {
+    const key = linkKey(accountLink(s.skillId));
+    if (s.account && wanted.has(key)) found.set(key, s.account.status);
+  }
   return found;
 }
 
@@ -135,6 +162,7 @@ export function withLinkStatuses(skills: SkillSummary[], changes: Map<string, Li
       const next = changes.get(linkKey({ projectId: p.projectId, skillId: s.skillId }));
       return next === undefined ? p : { ...p, status: next };
     }),
+    ...(s.account ? { account: { ...s.account, status: changes.get(linkKey(accountLink(s.skillId))) ?? s.account.status } } : {}),
   }));
 }
 
@@ -143,7 +171,7 @@ export function groupByStatus(changes: Map<string, LinkStatus>): [LinkStatus, Sk
   const groups = new Map<LinkStatus, SkillLinkKey[]>();
   for (const [key, status] of changes) {
     const [projectId, skillId] = key.split(":");
-    groups.set(status, [...(groups.get(status) ?? []), { projectId, skillId }]);
+    groups.set(status, [...(groups.get(status) ?? []), { projectId: projectId === ACCOUNT ? null : projectId, skillId }]);
   }
   return [...groups];
 }

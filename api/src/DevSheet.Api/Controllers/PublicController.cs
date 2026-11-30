@@ -28,15 +28,20 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
             .OrderBy(p => p.DisplayOrder)
             .Select(p => new
             {
+                // A project imported from LinkedIn has no repo: its own title and link, no stars or languages.
                 Title = p.TitleOverride ?? p.GithubRepo!.Name,
                 Description = p.DescriptionOverride ?? p.GithubRepo!.Description,
-                Url = p.GithubRepo!.HtmlUrl, p.GithubRepo.Stars, p.GithubRepo.LanguagesJson,
+                Url = p.Url ?? p.GithubRepo!.HtmlUrl ?? "",
+                Stars = p.GithubRepo != null ? p.GithubRepo.Stars : 0,
+                LanguagesJson = p.GithubRepo != null ? p.GithubRepo.LanguagesJson : "{}",
                 // Only Confirmed links are ever public. Suggested and Rejected stay private to the owner.
                 Skills = p.Skills.Where(ps => ps.Status == LinkStatus.Confirmed)
                     .OrderBy(ps => ps.Skill!.Name).Select(ps => ps.Skill!.Name)
             }).ToListAsync();
 
-        var matrix = SkillMatrix.Build(projects.Select(p => (p.Title, (IEnumerable<string>)p.Skills)));
+        var general = await db.AccountSkills.Where(a => a.UserId == u.Id && a.Status == LinkStatus.Confirmed)
+            .Select(a => a.Skill!.Name).ToListAsync();
+        var matrix = SkillMatrix.Build(projects.Select(p => (p.Title, (IEnumerable<string>)p.Skills)), general);
 
         // Privacy: email, location (with the country) and phone are public only when the owner opted in. Names/headline/summary
         // are public once the page is published.
@@ -51,9 +56,9 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
             Website = p.Website.Length > 0 ? p.Website : null,
         };
         var experience = await db.WorkExperiences.Where(w => w.UserId == u.Id).NewestFirst()
-            .Select(w => new { w.Company, w.Title, w.StartDate, w.EndDate, w.Description }).ToListAsync();
+            .Select(w => new { w.Company, w.Title, w.Location, w.StartDate, w.EndDate, w.Description }).ToListAsync();
         var education = await db.Educations.Where(e => e.UserId == u.Id).NewestFirst()
-            .Select(e => new { e.Institution, e.Degree, e.StartDate, e.EndDate }).ToListAsync();
+            .Select(e => new { e.Institution, e.Degree, e.FieldOfStudy, e.StartDate, e.EndDate }).ToListAsync();
         var languages = await db.Languages.Where(l => l.UserId == u.Id).Ordered()
             .Select(l => new { l.Name, l.IsMotherTongue, l.Listening, l.Reading, l.SpokenInteraction, l.SpokenProduction, l.Writing })
             .ToListAsync();

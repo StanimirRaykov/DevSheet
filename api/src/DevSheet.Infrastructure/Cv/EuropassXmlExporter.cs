@@ -137,7 +137,8 @@ public static class EuropassXmlExporter
         return new XElement(Ep + "EmploymentHistory", cv.Experience.Select(x =>
             new XElement(Ep + "EmployerHistory",
                 new XElement(Hr + "OrganizationName", Clean(x.Company)),
-                // DevSheet does not store where a job was, but the address must exist: the editor's preview reads
+                // The job's free-text location is left out: a city without a country crashes the live importer (see
+                // Address below), and a job has no country. The address must still exist: the editor's preview reads
                 // employerDetails.organisationAddress.addressPart1 without a null check and stops drawing the CV at
                 // the first job without one. An empty Address imports as an address with no fields (checked 2026-11-24).
                 new XElement(Ep + "OrganizationContact", new XElement(Ep + "Communication", new XElement(Ep + "Address"))),
@@ -162,7 +163,8 @@ public static class EuropassXmlExporter
                     e.End is { } en ? new XElement(Ep + "EndDate", Date(en)) : null,
                     // Same reading as the PDFs: a start without an end is still going on.
                     new XElement(Ep + "Ongoing", e.Start is not null && e.End is null ? "true" : "false")),
-                Has(e.Degree) ? new XElement(Ep + "EducationDegree", new XElement(Hr + "DegreeName", Clean(e.Degree))) : null)));
+                CvFormat.Degree(e.Degree, e.FieldOfStudy) is { Length: > 0 } degree
+                    ? new XElement(Ep + "EducationDegree", new XElement(Hr + "DegreeName", Clean(degree))) : null)));
     }
 
     private static XElement? Languages(CvModel cv, List<string> sections)

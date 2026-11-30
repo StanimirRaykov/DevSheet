@@ -44,12 +44,22 @@ public class CareerValidatorTests
         Assert.Contains("description", errors.Keys);
     }
 
+    [Fact]
+    public void Experience_location_is_optional_but_has_a_length_limit()
+    {
+        Assert.Empty(CareerValidator.Validate(new ExperienceInput("Acme", "Dev", Jan, null, null, "Sofia")));
+        Assert.Equal(["location"], CareerValidator.Validate(
+            new ExperienceInput("Acme", "Dev", Jan, null, null, new string('l', CareerValidator.ShortMax + 1))).Keys);
+    }
+
     // ---- education ----
     [Fact]
     public void Education_requires_institution_but_dates_and_degree_are_optional()
     {
         Assert.Contains("institution", CareerValidator.Validate(new EducationInput("", "BSc", null, null)).Keys);
         Assert.Empty(CareerValidator.Validate(new EducationInput("TU Sofia", null, null, null)));
+        Assert.Equal(["fieldOfStudy"], CareerValidator.Validate(
+            new EducationInput("TU Sofia", "BSc", null, null, new string('f', CareerValidator.ShortMax + 1))).Keys);
     }
 
     [Fact]

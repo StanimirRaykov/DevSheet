@@ -51,6 +51,20 @@ Out: any scraping or LinkedIn API calls; other export files (messages, connectio
 - Review screen: only selected rows are saved; skills arrive Suggested.
 
 ## Acceptance criteria
-- [ ] Uploading an export shows a review screen and, on confirm, fills profile, experience, education,
+- [x] Uploading an export shows a review screen and, on confirm, fills profile, experience, education,
       certifications, languages and projects, and suggests skills.
-- [ ] Nothing is saved before I confirm, and a second import adds only what is new.
+- [x] Nothing is saved before I confirm, and a second import adds only what is new.
+
+## As built
+- `POST /api/me/import/linkedin` (multipart `file`) returns an `ImportProposal` and saves nothing;
+  `POST /api/me/import/linkedin/apply` saves the kept rows in one transaction, or none with per-row errors
+  (`experience[1].title`). Duplicates are checked again when saving, so an old review cannot add twice.
+- Page: `/dashboard/profile/import`, linked from Profile and from the onboarding Done step.
+- Differences from the plan above:
+  - Only the ZIP is accepted, not single CSV files: one upload with the size and zip-bomb limits in one place.
+  - LinkedIn proficiency is mapped to CEFR (Native: mother tongue, Full professional: C1, Professional working: B2,
+    Limited working: B1, Elementary: A2) instead of only a hint; the user can change the levels afterwards.
+  - Education duplicates match on school + degree, because many exports have no start year.
+  - Skills from LinkedIn become **account skills** (not tied to a project), a new table; jobs gained `Location`,
+    education `FieldOfStudy`, and projects `Url` for projects without a repo.
+  - Rows that would replace what the user wrote, and the email, start unticked; new rows start ticked.

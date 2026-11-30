@@ -8,7 +8,8 @@ public record MatrixEntry(string Name, IReadOnlyList<string> Projects)
 /// <summary>The "matrix": for each skill, the projects it was used in. Pure logic.</summary>
 public static class SkillMatrix
 {
-    public static IReadOnlyList<MatrixEntry> Build(IEnumerable<(string Project, IEnumerable<string> Skills)> projects)
+    /// <param name="general">Confirmed account skills: listed even when no project uses them (with no projects, last).</param>
+    public static IReadOnlyList<MatrixEntry> Build(IEnumerable<(string Project, IEnumerable<string> Skills)> projects, IEnumerable<string>? general = null)
     {
         var map = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var (project, skills) in projects)
@@ -17,6 +18,8 @@ public static class SkillMatrix
                 if (!map.TryGetValue(skill, out var list)) map[skill] = list = new List<string>();
                 list.Add(project);
             }
+        foreach (var skill in general ?? [])
+            map.TryAdd(skill, new List<string>());
 
         return map
             .Select(kv => new MatrixEntry(kv.Key, kv.Value))

@@ -11,6 +11,8 @@ public class Project
     public GithubRepo? GithubRepo { get; set; }
     public string? TitleOverride { get; set; }
     public string? DescriptionOverride { get; set; }
+    /// <summary>The link of a project without a GitHub repo (one imported from LinkedIn); null otherwise.</summary>
+    public string? Url { get; set; }
     /// <summary>New repos arrive Pending and are never public until the user approves.</summary>
     public ProjectStatus Status { get; set; } = ProjectStatus.Pending;
     public int DisplayOrder { get; set; }

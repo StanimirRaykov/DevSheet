@@ -17,6 +17,15 @@ public static class CvFormat
         return $"{Month(start.Value)} – {(end is { } e ? Month(e) : "Present")}";
     }
 
+    /// <summary>"BSc, Computer Science": the degree and the field of study, each optional. Empty when neither.</summary>
+    public static string Degree(string? degree, string? fieldOfStudy) => JoinParts(degree, fieldOfStudy);
+
+    /// <summary>"Acme Ltd, Sofia": the company and where the job was, the place optional.</summary>
+    public static string Employer(string company, string? location) => JoinParts(company, location);
+
+    private static string JoinParts(params string?[] parts) =>
+        string.Join(", ", parts.Select(p => p?.Trim() ?? "").Where(p => p.Length > 0));
+
     /// <summary>"Plovdiv, Bulgaria": the free-text location and the country name, each optional. Empty when neither.</summary>
     public static string Place(string? location, string? countryCode)
     {

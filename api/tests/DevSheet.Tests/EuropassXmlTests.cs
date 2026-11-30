@@ -45,7 +45,7 @@ public class EuropassXmlTests
         ["C#", "PostgreSQL", "Docker"],
         [new CvExperience("Backend developer", "Example Ledger Ltd", new(2022, 3, 1), null, "Payments API.\nOn-call."),
          new CvExperience("Intern", "Example Maps", new(2020, 6, 1), new(2020, 9, 1), "")],
-        [new CvEducation("Technical University of Sofia", "BSc Computer Science", new(2018, 9, 1), new(2022, 6, 1)),
+        [new CvEducation("Technical University of Sofia", "BSc", new(2018, 9, 1), new(2022, 6, 1), "Computer Science"),
          new CvEducation("Example Online School", "", null, null)],
         [new CvProject("ledger", "A double-entry ledger.", "https://github.com/ana-example/ledger", ["C#", "PostgreSQL"])])
     {
@@ -81,7 +81,7 @@ public class EuropassXmlTests
         Assert.Equal(["2022-03", "2020-06"], Values(d, Eures + "StartDate"));
         Assert.Equal(["true", "false"], Values(d, Hr + "CurrentIndicator"));
         Assert.Equal("<p>Payments API.<br>On-call.</p>", d.Descendants(Oa + "Description").Single().Value);
-        Assert.Equal(["BSc Computer Science"], Values(d, Hr + "DegreeName"));
+        Assert.Equal(["BSc, Computer Science"], Values(d, Hr + "DegreeName"));
 
         var english = d.Descendants(Ep + "PersonQualifications").Single().Element(Ep + "PersonCompetency")!;
         Assert.Equal("eng", english.Element(Ep + "CompetencyID")!.Value);

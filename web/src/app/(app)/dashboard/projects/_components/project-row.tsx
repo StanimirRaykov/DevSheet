@@ -71,10 +71,14 @@ export function ProjectRow({
           {project.description && <p className="line-clamp-2 max-w-prose text-sm text-graphite">{project.description}</p>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-0.5 text-xs text-graphite">
             {shares.length > 0 && <LanguageBar shares={shares} compact />}
-            <span className="flex items-center gap-1 tabular-nums">
-              <Star aria-hidden size={12} /> {project.stars}
-              <span className="sr-only">{project.stars === 1 ? "star" : "stars"}</span>
-            </span>
+            {project.fromGithub ? (
+              <span className="flex items-center gap-1 tabular-nums">
+                <Star aria-hidden size={12} /> {project.stars}
+                <span className="sr-only">{project.stars === 1 ? "star" : "stars"}</span>
+              </span>
+            ) : (
+              <span>Imported, not on GitHub</span>
+            )}
             {project.pushedAt && <span>Updated {formatTimeAgo(project.pushedAt)}</span>}
           </div>
         </div>

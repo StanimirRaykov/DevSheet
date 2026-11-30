@@ -16,11 +16,11 @@ public record Result<T>(Outcome Outcome, T? Value = default, IReadOnlyDictionary
 
 public record ProfileView(string FullName, string Headline, string Summary, string Location, string Email,
     bool ShowEmailPublicly, bool ShowLocationPublicly, string Website, string Phone, string CountryCode, bool ShowPhonePublicly);
-public record ExperienceView(Guid Id, string Company, string Title, DateOnly StartDate, DateOnly? EndDate, string Description);
+public record ExperienceView(Guid Id, string Company, string Title, string Location, DateOnly StartDate, DateOnly? EndDate, string Description);
 public record LanguageView(Guid Id, string Name, string? IsoCode, bool IsMotherTongue,
     CefrLevel? Listening, CefrLevel? Reading, CefrLevel? SpokenInteraction, CefrLevel? SpokenProduction, CefrLevel? Writing);
 public record CertificationView(Guid Id, string Name, string Issuer, DateOnly? IssueDate, string? Url);
-public record EducationView(Guid Id, string Institution, string Degree, DateOnly? StartDate, DateOnly? EndDate);
+public record EducationView(Guid Id, string Institution, string Degree, string FieldOfStudy, DateOnly? StartDate, DateOnly? EndDate);
 
 /// <summary>Owner CRUD for profile, experience and education. Every query is scoped to userId, so another
 /// user's rows are indistinguishable from missing ones (NotFound / false).</summary>
@@ -208,24 +208,26 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
     private DateOnly Today => DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
 
     // ---- mapping ----
-    private static void Apply(WorkExperience w, ExperienceInput i)
+    internal static void Apply(WorkExperience w, ExperienceInput i)
     {
         w.Company = i.Company!.Trim();
         w.Title = i.Title!.Trim();
+        w.Location = i.Location?.Trim() ?? "";
         w.StartDate = i.StartDate!.Value;
         w.EndDate = i.EndDate;
         w.Description = i.Description?.Trim() ?? "";
     }
 
-    private static void Apply(Education e, EducationInput i)
+    internal static void Apply(Education e, EducationInput i)
     {
         e.Institution = i.Institution!.Trim();
         e.Degree = i.Degree?.Trim() ?? "";
+        e.FieldOfStudy = i.FieldOfStudy?.Trim() ?? "";
         e.StartDate = i.StartDate;
         e.EndDate = i.EndDate;
     }
 
-    private static void Apply(Language l, LanguageInput i)
+    internal static void Apply(Language l, LanguageInput i)
     {
         l.Name = i.Name!.Trim();
         l.IsoCode = string.IsNullOrWhiteSpace(i.IsoCode) ? null : i.IsoCode.Trim();
@@ -237,7 +239,7 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
         l.Writing = i.Writing;
     }
 
-    private static void Apply(Certification c, CertificationInput i)
+    internal static void Apply(Certification c, CertificationInput i)
     {
         c.Name = i.Name!.Trim();
         c.Issuer = i.Issuer?.Trim() ?? "";
@@ -251,6 +253,6 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
     private static ProfileView ToView(Profile p) =>
         new(p.FullName, p.Headline, p.Summary, p.Location, p.Email, p.ShowEmailPublicly, p.ShowLocationPublicly, p.Website,
             p.Phone, p.CountryCode, p.ShowPhonePublicly);
-    private static ExperienceView ToView(WorkExperience w) => new(w.Id, w.Company, w.Title, w.StartDate, w.EndDate, w.Description);
-    private static EducationView ToView(Education e) => new(e.Id, e.Institution, e.Degree, e.StartDate, e.EndDate);
+    private static ExperienceView ToView(WorkExperience w) => new(w.Id, w.Company, w.Title, w.Location, w.StartDate, w.EndDate, w.Description);
+    private static EducationView ToView(Education e) => new(e.Id, e.Institution, e.Degree, e.FieldOfStudy, e.StartDate, e.EndDate);
 }

@@ -27,9 +27,11 @@ erDiagram
     Users ||--o{ Educations : has
     Users ||--o{ Languages : speaks
     Users ||--o{ Certifications : holds
+    Users ||--o{ AccountSkills : "has skills"
     GithubRepos |o--o{ Projects : "backs"
     Projects ||--o{ ProjectSkills : uses
     Skills ||--o{ ProjectSkills : "linked by"
+    Skills ||--o{ AccountSkills : "held by"
     Skills ||--o{ SkillAliases : "known as"
 
     Users {
@@ -114,6 +116,7 @@ erDiagram
         uuid GithubRepoId FK "nullable"
         text TitleOverride
         text DescriptionOverride
+        text Url "nullable, a project without a repo"
         int Status "0 Pending, 1 Visible, 2 Hidden"
         int DisplayOrder
     }
@@ -132,11 +135,19 @@ erDiagram
         uuid SkillId PK,FK
         int Status "0 Suggested, 1 Confirmed, 2 Rejected"
     }
+    AccountSkills {
+        uuid UserId PK,FK
+        uuid SkillId PK,FK
+        int Status "0 Suggested, 1 Confirmed, 2 Rejected"
+        varchar(20) Source "manual or linkedin"
+        timestamptz CreatedAt
+    }
     WorkExperiences {
         uuid Id PK
         uuid UserId FK
         text Company
         text Title
+        text Location "empty when not given"
         date StartDate
         date EndDate "null = present"
         text Description
@@ -146,6 +157,7 @@ erDiagram
         uuid UserId FK
         text Institution
         text Degree
+        text FieldOfStudy "empty when not given"
         date StartDate
         date EndDate
     }
@@ -181,8 +193,14 @@ erDiagram
 - **Skill links keep their state.** `ProjectSkills` rows are never deleted by sync. `Rejected` rows are
   kept so a dismissed suggestion is not proposed again; `Confirmed` rows survive even if the language
   later disappears from the repo.
+- **Account skills.** `AccountSkills` holds skills that belong to the person rather than to a project, such as the
+  ones listed on LinkedIn. They follow the same states as project links: an import adds them as `Suggested`, only
+  `Confirmed` ones are shown, and `Rejected` rows are kept so the next import does not suggest them again. A skill
+  added by hand without a project is a `Confirmed` account skill (`Source` = `manual`). Confirmed account skills join
+  the public skills matrix and the CV with no projects behind them, after the skills that have some.
 - **Skills are canonical.** `Skills` is a seeded list; `SkillAliases` maps alternative spellings and
-  GitHub language names (e.g. `dockerfile`, `plpgsql`) to a skill. Skills are never created from raw GitHub strings.
+  GitHub language names (e.g. `dockerfile`, `plpgsql`) to a skill. Skills are never created from raw GitHub strings; a
+  name typed by the owner or imported from LinkedIn that matches nothing becomes a custom skill.
 - **Privacy flags.** `Profiles.ShowEmailPublicly`, `ShowLocationPublicly` and `ShowPhonePublicly` default to false; the
   public page and the public CV download omit email, location (with the country) and phone unless the owner opts in. Name, headline and summary are public once the page is published.
 - **Languages mirror Europass.** A foreign language is self-assessed in five skills, each an optional CEFR level stored as an
@@ -200,6 +218,9 @@ erDiagram
 - **GitHub is a connection.** `GithubConnections` (0 or 1 per user) holds the GitHub account repos are synced from and
   its encrypted token, keyed by GitHub's numeric id (logins can change). One GitHub account feeds at most one DevSheet
   account. `Slug` is a separate, unique, public value (3-30 lowercase letters, digits, hyphens; not a reserved route).
+- **Projects without a repo.** A project imported from LinkedIn has no `GithubRepoId`: its title, description and
+  link live in `TitleOverride`, `DescriptionOverride` and `Url`. It arrives `Pending` like a synced repo, and GitHub
+  sync never touches it.
 - **Deletes.** Deleting a user cascades to everything they own. `Projects.GithubRepoId` has no cascade:
   a repo row cannot be deleted while a project references it (repos that vanish from GitHub are flagged
   `SourceMissing`, not deleted).

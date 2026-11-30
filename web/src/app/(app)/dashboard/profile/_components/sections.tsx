@@ -50,6 +50,9 @@ function ExperienceFields({ form, set, errors }: FieldsProps<ExperienceForm>) {
           <Input value={form.company} onChange={(e) => set({ company: e.target.value })} maxLength={210} />
         </Field>
       </div>
+      <Field label="Location" hint="Optional, for example Sofia or Remote." error={errors.location}>
+        <Input value={form.location} onChange={(e) => set({ location: e.target.value })} maxLength={210} />
+      </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <MonthField label="Start" value={form.startDate} onChange={(v) => set({ startDate: v })} error={errors.startDate} />
         <MonthField label="End" value={form.endDate} onChange={(v) => set({ endDate: v })} error={errors.endDate} disabled={form.current} hint={form.current ? "Shown as Present." : undefined} />
@@ -68,11 +71,11 @@ export const experienceConfig: SectionConfig<ExperienceItem, ExperienceForm> = {
   intro: "Your jobs, newest first. They appear on your CV and your public page.",
   emptyTitle: "No work experience yet",
   emptyText: "Add the jobs you want on your CV, including the one you have now.",
-  fields: ["title", "company", "startDate", "endDate", "description"],
-  empty: { title: "", company: "", startDate: "", endDate: "", current: false, description: "" },
-  fromItem: (x) => ({ title: x.title, company: x.company, startDate: toMonth(x.startDate), endDate: toMonth(x.endDate), current: x.endDate === null, description: x.description }),
+  fields: ["title", "company", "location", "startDate", "endDate", "description"],
+  empty: { title: "", company: "", location: "", startDate: "", endDate: "", current: false, description: "" },
+  fromItem: (x) => ({ title: x.title, company: x.company, location: x.location ?? "", startDate: toMonth(x.startDate), endDate: toMonth(x.endDate), current: x.endDate === null, description: x.description }),
   toBody: (f) => ({
-    title: f.title.trim(), company: f.company.trim(), description: f.description.trim(),
+    title: f.title.trim(), company: f.company.trim(), location: f.location.trim(), description: f.description.trim(),
     startDate: fromMonth(f.startDate), endDate: f.current ? null : fromMonth(f.endDate),
   }),
   check: checkExperience,
@@ -84,7 +87,7 @@ export const experienceConfig: SectionConfig<ExperienceItem, ExperienceForm> = {
   Summary: ({ item }) => (
     <div className="flex flex-col gap-1">
       <Title>{item.title}</Title>
-      <Meta>{item.company}, {formatRange(item.startDate, item.endDate)}</Meta>
+      <Meta>{[item.company, item.location, formatRange(item.startDate, item.endDate)].filter(Boolean).join(", ")}</Meta>
       {item.description && <p className="mt-1 line-clamp-2 text-sm whitespace-pre-line text-ink/80">{item.description}</p>}
     </div>
   ),
@@ -98,9 +101,14 @@ function EducationFields({ form, set, errors }: FieldsProps<EducationForm>) {
       <Field label="School or university" error={errors.institution}>
         <Input value={form.institution} onChange={(e) => set({ institution: e.target.value })} maxLength={210} autoFocus />
       </Field>
-      <Field label="Degree or course" hint="Optional, for example BSc Computer Science." error={errors.degree}>
-        <Input value={form.degree} onChange={(e) => set({ degree: e.target.value })} maxLength={210} />
-      </Field>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Degree or course" hint="Optional, for example BSc." error={errors.degree}>
+          <Input value={form.degree} onChange={(e) => set({ degree: e.target.value })} maxLength={210} />
+        </Field>
+        <Field label="Field of study" hint="Optional, for example Computer Science." error={errors.fieldOfStudy}>
+          <Input value={form.fieldOfStudy} onChange={(e) => set({ fieldOfStudy: e.target.value })} maxLength={210} />
+        </Field>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <MonthField label="Start" value={form.startDate} onChange={(v) => set({ startDate: v })} error={errors.startDate} hint="Optional." />
         <MonthField label="End" value={form.endDate} onChange={(v) => set({ endDate: v })} error={errors.endDate} yearsAhead={6} hint="Leave empty while you study there." />
@@ -115,10 +123,10 @@ export const educationConfig: SectionConfig<EducationItem, EducationForm> = {
   intro: "Schools, universities and long courses, newest first.",
   emptyTitle: "No education yet",
   emptyText: "Add your degree or the courses that shaped how you work.",
-  fields: ["institution", "degree", "startDate", "endDate"],
-  empty: { institution: "", degree: "", startDate: "", endDate: "" },
-  fromItem: (x) => ({ institution: x.institution, degree: x.degree, startDate: toMonth(x.startDate), endDate: toMonth(x.endDate) }),
-  toBody: (f) => ({ institution: f.institution.trim(), degree: f.degree.trim(), startDate: fromMonth(f.startDate), endDate: fromMonth(f.endDate) }),
+  fields: ["institution", "degree", "fieldOfStudy", "startDate", "endDate"],
+  empty: { institution: "", degree: "", fieldOfStudy: "", startDate: "", endDate: "" },
+  fromItem: (x) => ({ institution: x.institution, degree: x.degree, fieldOfStudy: x.fieldOfStudy ?? "", startDate: toMonth(x.startDate), endDate: toMonth(x.endDate) }),
+  toBody: (f) => ({ institution: f.institution.trim(), degree: f.degree.trim(), fieldOfStudy: f.fieldOfStudy.trim(), startDate: fromMonth(f.startDate), endDate: fromMonth(f.endDate) }),
   check: checkEducation,
   name: (x) => x.institution,
   sort: (items) => newestFirst(items, (x) => x.startDate, (x) => x.endDate),
@@ -128,7 +136,7 @@ export const educationConfig: SectionConfig<EducationItem, EducationForm> = {
   Summary: ({ item }) => (
     <div className="flex flex-col gap-1">
       <Title>{item.institution}</Title>
-      <Meta>{[item.degree, formatRange(item.startDate, item.endDate)].filter(Boolean).join(", ")}</Meta>
+      <Meta>{[item.degree, item.fieldOfStudy, formatRange(item.startDate, item.endDate)].filter(Boolean).join(", ")}</Meta>
     </div>
   ),
 };

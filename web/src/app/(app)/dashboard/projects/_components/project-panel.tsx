@@ -38,9 +38,11 @@ export function ProjectPanel({
       footer={
         project && (
           <>
-            <a href={project.url} target="_blank" rel="noreferrer" className={buttonClasses("ghost", "sm", "mr-auto")}>
-              <ExternalLink aria-hidden size={14} /> Open on GitHub
-            </a>
+            {project.url ? (
+              <a href={project.url} target="_blank" rel="noreferrer" className={buttonClasses("ghost", "sm", "mr-auto")}>
+                <ExternalLink aria-hidden size={14} /> {project.fromGithub ? "Open on GitHub" : "Open link"}
+              </a>
+            ) : <span className="mr-auto" />}
             {TAB_ACTIONS[PROJECT_TABS[project.status]].map((a) => (
               <Button key={a.label} size="sm" variant={a.variant === "ghost" ? "secondary" : a.variant} onClick={() => onMove(a.status)}>
                 {a.label}
@@ -66,10 +68,16 @@ export function ProjectPanel({
           <Part title="Description">
             {project.description
               ? <p className="text-sm leading-relaxed whitespace-pre-line text-ink">{project.description}</p>
-              : <p className="text-sm text-graphite">No description on GitHub.</p>}
+              : <p className="text-sm text-graphite">{project.fromGithub ? "No description on GitHub." : "No description."}</p>}
           </Part>
 
-          <dl className="grid grid-cols-2 gap-4 text-sm">
+          {!project.fromGithub && (
+            <p className="text-sm text-graphite">
+              Imported from LinkedIn, so it has no stars or code languages. GitHub sync does not change it.
+            </p>
+          )}
+
+          {project.fromGithub && <dl className="grid grid-cols-2 gap-4 text-sm">
             <div className="flex flex-col gap-0.5">
               <dt className="text-graphite">Stars</dt>
               <dd className="flex items-center gap-1 text-ink tabular-nums"><Star aria-hidden size={14} /> {project.stars}</dd>
@@ -78,13 +86,15 @@ export function ProjectPanel({
               <dt className="text-graphite">Last updated</dt>
               <dd className="text-ink">{project.pushedAt ? formatTimeAgo(project.pushedAt) : "Unknown"}</dd>
             </div>
-          </dl>
+          </dl>}
 
-          <Part title="Languages">
-            {languageShares(project.languagesJson, 6).length > 0
-              ? <LanguageBar shares={languageShares(project.languagesJson, 6)} />
-              : <p className="text-sm text-graphite">GitHub found no code languages.</p>}
-          </Part>
+          {project.fromGithub && (
+            <Part title="Languages">
+              {languageShares(project.languagesJson, 6).length > 0
+                ? <LanguageBar shares={languageShares(project.languagesJson, 6)} />
+                : <p className="text-sm text-graphite">GitHub found no code languages.</p>}
+            </Part>
+          )}
 
           <Part
             title="Skills"

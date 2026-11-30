@@ -15,6 +15,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Project> Projects => Set<Project>();
     public DbSet<Skill> Skills => Set<Skill>();
     public DbSet<ProjectSkill> ProjectSkills => Set<ProjectSkill>();
+    public DbSet<AccountSkill> AccountSkills => Set<AccountSkill>();
     public DbSet<SkillAlias> SkillAliases => Set<SkillAlias>();
     public DbSet<WorkExperience> WorkExperiences => Set<WorkExperience>();
     public DbSet<Education> Educations => Set<Education>();
@@ -37,6 +38,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasMany(x => x.Educations).WithOne().HasForeignKey(ed => ed.UserId);
             e.HasMany(x => x.Languages).WithOne().HasForeignKey(l => l.UserId);
             e.HasMany(x => x.Certifications).WithOne().HasForeignKey(c => c.UserId);
+            e.HasMany(x => x.AccountSkills).WithOne().HasForeignKey(s => s.UserId);
         });
         b.Entity<ExternalLogin>(e =>
         {
@@ -65,7 +67,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
         b.Entity<GithubRepo>().HasIndex(r => new { r.UserId, r.GithubRepoId }).IsUnique();
         b.Entity<ProjectSkill>().HasKey(ps => new { ps.ProjectId, ps.SkillId });
+        b.Entity<Project>().Property(p => p.Url).HasMaxLength(2000);
         b.Entity<Project>().HasMany(p => p.Skills).WithOne(ps => ps.Project).HasForeignKey(ps => ps.ProjectId);
+        b.Entity<AccountSkill>(e =>
+        {
+            e.HasKey(x => new { x.UserId, x.SkillId });
+            e.HasOne(x => x.Skill).WithMany().HasForeignKey(x => x.SkillId);
+            e.Property(x => x.Source).HasMaxLength(20);
+        });
         b.Entity<Skill>().HasIndex(s => s.Name).IsUnique();
         b.Entity<SkillAlias>().HasIndex(a => a.Alias).IsUnique();
         b.Entity<SkillAlias>().HasOne(a => a.Skill).WithMany().HasForeignKey(a => a.SkillId);

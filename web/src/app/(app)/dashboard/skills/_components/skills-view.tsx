@@ -16,8 +16,8 @@ import { SuggestionQueue } from "./suggestion-queue";
 import { YourSkills } from "./your-skills";
 
 /**
- * One place for every skill: the suggestions found in the code (confirm or reject, with undo), the confirmed
- * skills as the public page groups them, the rejected ones, and adding a skill by hand.
+ * One place for every skill: the suggestions found in the code or an import (confirm or reject, with undo), the
+ * confirmed skills as the public page groups them, the rejected ones, and adding a skill by hand.
  */
 export function SkillsView() {
   const me = useMe();
@@ -80,10 +80,22 @@ export function SkillsView() {
   const confirmProject = (title: string, links: SkillLinkKey[]) =>
     change(links, 1, `${links.length === 1 ? "1 skill" : `${links.length} skills`} from ${title} confirmed`, `Skills from ${title} not confirmed`);
   const remove = (s: ConfirmedSkill) => change(s.links, 2, `${s.name} removed`, `${s.name} not removed`);
-  const restore = (s: RejectedSkill) =>
-    change(s.projects.map((p) => ({ projectId: p.projectId, skillId: s.skillId })), 0, `${s.name} is back in suggestions`, `${s.name} not restored`);
+  const restore = (s: RejectedSkill) => change(s.links, 0, `${s.name} is back in suggestions`, `${s.name} not restored`);
 
+  /** No projects ticked adds it as a general skill. */
   async function add(name: string, projectIds: string[]): Promise<boolean> {
+    if (projectIds.length === 0) {
+      const r = await send("/api/me/account-skills", "POST", { name });
+      await load();
+      if (!r.ok) {
+        const reason = r.body && typeof r.body === "object" && "error" in r.body ? String(r.body.error) : null;
+        toast({ tone: "danger", title: `${name} not added`, description: reason ?? "Try again in a moment." });
+        return false;
+      }
+      afterChange();
+      toast({ tone: "success", title: `${name} added as a general skill` });
+      return true;
+    }
     const results = await Promise.all(projectIds.map((id) => send(`/api/me/projects/${id}/skills`, "POST", { name })));
     await load();
     const failed = results.filter((r) => !r.ok).length;
@@ -107,8 +119,9 @@ export function SkillsView() {
       <header className="flex max-w-prose flex-col gap-1">
         <h1 className="font-serif text-title font-semibold text-ink">Skills</h1>
         <p className="text-sm text-graphite">
-          DevSheet suggests skills from the code in your repositories. Confirmed skills on visible projects appear on
-          your public page; nothing suggested is shown until you confirm it.
+          DevSheet suggests skills from the code in your repositories and from a LinkedIn import. Confirmed skills on
+          visible projects, and the general skills you confirm, appear on your public page and CV. Nothing suggested is
+          shown until you confirm it.
         </p>
       </header>
 
@@ -151,14 +164,18 @@ export function SkillsView() {
                 Rejected
                 <span className="font-sans text-sm text-graphite tabular-nums">{board.rejected.length}</span>
               </summary>
-              <p className="mt-2 text-sm text-graphite">Never suggested again for these projects unless you restore them.</p>
+              <p className="mt-2 text-sm text-graphite">Never suggested again, by your code or an import, unless you restore them.</p>
               <Panel className="mt-3">
                 <ul className="divide-y divide-rule">
                   {board.rejected.map((s) => (
                     <li key={s.skillId} className="flex items-center justify-between gap-4 px-5 py-3">
                       <span className="flex min-w-0 flex-col">
                         <span className="text-ink">{s.name}</span>
-                        <span className="font-code text-xs break-words text-graphite">{s.projects.map((p) => p.title).join(", ")}</span>
+                        <span className="text-xs break-words text-graphite">
+                          <span className="font-code">{s.projects.map((p) => p.title).join(", ")}</span>
+                          {s.projects.length > 0 && s.account && ", "}
+                          {s.account && "general skill"}
+                        </span>
                       </span>
                       <Button size="sm" variant="secondary" onClick={() => restore(s)} aria-label={`Restore ${s.name}`}>Restore</Button>
                     </li>

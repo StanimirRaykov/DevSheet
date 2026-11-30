@@ -60,6 +60,21 @@ public class PublicPageDetailsTests
     }
 
     [Fact]
+    public void Jobs_show_their_location_and_education_its_field_of_study()
+    {
+        using var t = new TestDb();
+        var u = t.AddUser("cvet", published: true);
+        t.Db.WorkExperiences.Add(new WorkExperience { UserId = u.Id, Company = "Acme", Title = "Dev", Location = "Varna", StartDate = new DateOnly(2023, 1, 1) });
+        t.Db.Educations.Add(new Education { UserId = u.Id, Institution = "TU Sofia", Degree = "BSc", FieldOfStudy = "Computer Science" });
+        t.Db.SaveChanges();
+
+        var json = Get(t, "cvet");
+
+        Assert.Equal("Varna", json.GetProperty("experience")[0].GetProperty("location").GetString());
+        Assert.Equal("Computer Science", json.GetProperty("education")[0].GetProperty("fieldOfStudy").GetString());
+    }
+
+    [Fact]
     public async Task Skills_carry_their_catalog_category()
     {
         using var t = new TestDb();

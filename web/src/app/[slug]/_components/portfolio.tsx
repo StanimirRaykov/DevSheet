@@ -44,7 +44,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                   <h3 className="mb-1 text-sm font-medium text-graphite">{group.category}</h3>
                   <ul className="divide-y divide-rule">
                     {group.rows.map((row) => (
-                      <li key={row.name} title={`Used in ${row.projects.join(", ")}`} className="flex items-center justify-between gap-4 py-1.5 print:py-0.5">
+                      <li key={row.name} title={row.projects.length > 0 ? `Used in ${row.projects.join(", ")}` : undefined} className="flex items-center justify-between gap-4 py-1.5 print:py-0.5">
                         <span className="text-ink">{row.name}</span>
                         {data.projects.length > 1 && data.projects.length <= MAX_DOTS ? (
                           <span aria-hidden className="flex shrink-0 gap-1">
@@ -56,9 +56,10 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                             ))}
                           </span>
                         ) : (
-                          <span aria-hidden className="shrink-0 text-sm text-graphite tabular-nums">{row.projects.length}</span>
+                          // A general skill (no project behind it) has no number to show.
+                          row.projects.length > 0 && <span aria-hidden className="shrink-0 text-sm text-graphite tabular-nums">{row.projects.length}</span>
                         )}
-                        <span className="sr-only">: used in {row.projects.join(", ")}</span>
+                        {row.projects.length > 0 && <span className="sr-only">: used in {row.projects.join(", ")}</span>}
                       </li>
                     ))}
                   </ul>
@@ -72,7 +73,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
           <Section id="projects" title="Projects">
             <ol className="grid gap-4 sm:grid-cols-2 print:grid-cols-3 print:gap-2">
               {data.projects.map((p, i) => (
-                <li key={p.url} className="break-inside-avoid">
+                <li key={`${i}-${p.title}`} className="break-inside-avoid">
                   <ProjectCard project={p} number={i + 1} />
                 </li>
               ))}
@@ -93,7 +94,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
                     )}
                   />
                   <h3 className="font-medium text-ink">{x.title}, {x.company}</h3>
-                  <p className="text-sm text-graphite tabular-nums">{formatRange(x.startDate, x.endDate)}</p>
+                  <p className="text-sm text-graphite tabular-nums">{[x.location, formatRange(x.startDate, x.endDate)].filter(Boolean).join(", ")}</p>
                   {x.description && <p className="mt-2 max-w-prose text-sm leading-relaxed whitespace-pre-line text-ink">{x.description}</p>}
                 </li>
               ))}
@@ -106,7 +107,7 @@ export function Portfolio({ data }: { data: PublicPortfolio }) {
             <ul className="flex flex-col gap-4">
               {data.education.map((x) => (
                 <li key={`${x.institution}-${x.startDate}`} className="break-inside-avoid">
-                  <h3 className="font-medium text-ink">{x.degree ? `${x.degree}, ${x.institution}` : x.institution}</h3>
+                  <h3 className="font-medium text-ink">{[x.degree, x.fieldOfStudy, x.institution].filter(Boolean).join(", ")}</h3>
                   {formatRange(x.startDate, x.endDate) && <p className="text-sm text-graphite tabular-nums">{formatRange(x.startDate, x.endDate)}</p>}
                 </li>
               ))}
@@ -214,8 +215,10 @@ function ProjectCard({ project, number }: { project: PublicPortfolio["projects"]
       <div className="flex items-start justify-between gap-3">
         <h3 className="min-w-0 font-code text-[0.9375rem] font-medium break-words text-ink">
           <span aria-hidden className="mr-2 text-graphite tabular-nums">{number}</span>
-          {/* The whole card is the link; the title names it. */}
-          <a href={project.url} className="after:absolute after:inset-0 after:rounded-panel group-hover:text-accent">{project.title}</a>
+          {/* The whole card is the link; the title names it. A project imported without a link is plain text. */}
+          {project.url
+            ? <a href={project.url} className="after:absolute after:inset-0 after:rounded-panel group-hover:text-accent">{project.title}</a>
+            : project.title}
         </h3>
         {project.stars > 0 && (
           <span className="flex shrink-0 items-center gap-1 text-sm text-graphite tabular-nums">

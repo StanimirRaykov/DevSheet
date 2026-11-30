@@ -7,8 +7,16 @@ import { Button, Panel, Select } from "@/components/ui";
 import type { SkillLinkKey } from "@/lib/api";
 import { suggestionsByProject, type Suggestion } from "@/lib/skills";
 
+/** Where a suggestion came from, as a reader would say it. */
+export function foundIn(s: Suggestion): string {
+  const parts = [];
+  if (s.projects.length > 0) parts.push(s.projects.map((p) => p.title).join(", "));
+  if (s.fromAccount) parts.push(s.fromAccount === "linkedin" ? "your LinkedIn import" : "your account");
+  return parts.join(" and ");
+}
+
 /**
- * The skills found in the code that wait for a yes or no. Keyboard: arrow keys move between them, C confirms,
+ * The skills found in the code or an import that wait for a yes or no. Keyboard: arrow keys move between them, C confirms,
  * R rejects. After a decision the next one takes the place (and the focus) of the one that left.
  */
 export function SuggestionQueue({
@@ -93,7 +101,7 @@ export function SuggestionQueue({
                 tabIndex={i === current ? 0 : -1}
                 onKeyDown={(e) => onKey(e, i)}
                 onFocus={() => setActive(i)}
-                aria-label={`${s.name}, found in ${s.projects.map((p) => p.title).join(", ")}`}
+                aria-label={`${s.name}, found in ${foundIn(s)}`}
                 className="flex flex-col gap-3 px-5 py-4 outline-none focus-visible:bg-accent-soft/50 focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-inset sm:flex-row sm:items-center sm:gap-6"
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -102,8 +110,11 @@ export function SuggestionQueue({
                     <span className="text-xs text-graphite">{s.category}</span>
                   </p>
                   <p className="text-sm text-graphite">
-                    Found in <span className="font-code text-ink">{s.projects.map((p) => p.title).join(", ")}</span>
-                    {s.alreadyConfirmed && ". Already confirmed on other projects."}
+                    Found in{" "}
+                    {s.projects.length > 0 && <span className="font-code text-ink">{s.projects.map((p) => p.title).join(", ")}</span>}
+                    {s.projects.length > 0 && s.fromAccount && " and "}
+                    {s.fromAccount && (s.fromAccount === "linkedin" ? "your LinkedIn import" : "your account")}
+                    {s.alreadyConfirmed && ". Already confirmed elsewhere."}
                   </p>
                 </div>
                 <div className="flex shrink-0 gap-2">

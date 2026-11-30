@@ -22,6 +22,32 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("DevSheet.Domain.Entities.AccountSkill", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SkillId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("AccountSkills");
+                });
+
             modelBuilder.Entity("DevSheet.Domain.Entities.AccountToken", b =>
                 {
                     b.Property<Guid>("Id")
@@ -102,6 +128,10 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
+
+                    b.Property<string>("FieldOfStudy")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<string>("Institution")
                         .IsRequired()
@@ -393,6 +423,10 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                     b.Property<string>("TitleOverride")
                         .HasColumnType("text");
 
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 
@@ -529,6 +563,10 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("EndDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("Location")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<DateOnly>("StartDate")
                         .HasColumnType("date");
 
@@ -544,6 +582,23 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("WorkExperiences");
+                });
+
+            modelBuilder.Entity("DevSheet.Domain.Entities.AccountSkill", b =>
+                {
+                    b.HasOne("DevSheet.Domain.Entities.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("DevSheet.Domain.Entities.User", null)
+                        .WithMany("AccountSkills")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Skill");
                 });
 
             modelBuilder.Entity("DevSheet.Domain.Entities.AccountToken", b =>
@@ -690,6 +745,8 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("DevSheet.Domain.Entities.User", b =>
                 {
+                    b.Navigation("AccountSkills");
+
                     b.Navigation("Certifications");
 
                     b.Navigation("Educations");

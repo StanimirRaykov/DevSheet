@@ -46,7 +46,7 @@ describe("checkPeriod", () => {
 
 describe("form checks", () => {
   it("experience needs a title, a company and a start", () => {
-    expect(checkExperience({ company: " ", title: "", startDate: "", endDate: "", current: true, description: "" })).toEqual({
+    expect(checkExperience({ company: " ", title: "", location: "", startDate: "", endDate: "", current: true, description: "" })).toEqual({
       title: "This field is required.",
       company: "This field is required.",
       startDate: "Choose when it started.",
@@ -54,7 +54,9 @@ describe("form checks", () => {
   });
 
   it("education only needs the institution", () => {
-    expect(checkEducation({ institution: "Technical University of Sofia", degree: "", startDate: "", endDate: "" })).toEqual({});
+    expect(checkEducation({ institution: "Technical University of Sofia", degree: "", fieldOfStudy: "", startDate: "", endDate: "" })).toEqual({});
+    expect(checkEducation({ institution: "TU Sofia", degree: "", fieldOfStudy: "x".repeat(201), startDate: "", endDate: "" }).fieldOfStudy)
+      .toBe("Must be at most 200 characters.");
   });
 
   it("checks lengths, email and links on the about form", () => {

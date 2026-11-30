@@ -18,7 +18,7 @@ const base: PublicPortfolio = {
     { name: "C#", category: "Languages", projects: ["ledger-api"] },
     { name: "TypeScript", category: "Languages", projects: ["trail-maps"] },
   ],
-  experience: [{ company: "Rila Freight", title: "Backend developer", startDate: "2024-03-01", endDate: null, description: "" }],
+  experience: [{ company: "Rila Freight", title: "Backend developer", location: "", startDate: "2024-03-01", endDate: null, description: "" }],
   education: [],
   languages: [{ name: "English", isMotherTongue: false, listening: 5, reading: 5, spokenInteraction: 5, spokenProduction: 5, writing: 5 }],
   certifications: [],
@@ -53,10 +53,35 @@ describe("Portfolio", () => {
     expect(screen.getByRole("link", { name: "Download CV" })).toHaveAttribute("href", expect.stringContaining("/api/public/ana-petrova/cv.pdf"));
   });
 
+  it("shows an imported project without a link as plain text", () => {
+    const thesis = { title: "Thesis tracker", description: "Kept on a USB stick", url: "", stars: 0, languagesJson: "{}", skills: [] };
+    render(<Portfolio data={{ ...base, projects: [...base.projects, thesis] }} />);
+    expect(screen.getByText("Thesis tracker")).toBeVisible();
+    expect(screen.queryByRole("link", { name: "Thesis tracker" })).toBeNull();
+    expect(screen.getByRole("link", { name: "ledger-api" })).toHaveAttribute("href", "https://github.com/ana/ledger-api");
+  });
+
   it("names the projects each skill was used in, for screen readers", () => {
     render(<Portfolio data={base} />);
     const skills = screen.getByRole("region", { name: "Skills" });
     expect(within(skills).getByText(/used in ledger-api/)).toBeInTheDocument();
+  });
+
+  it("shows where a job was and what was studied", () => {
+    render(<Portfolio data={{
+      ...base,
+      experience: [{ ...base.experience[0], location: "Plovdiv" }],
+      education: [{ institution: "Technical University of Sofia", degree: "BSc", fieldOfStudy: "Computer Science", startDate: null, endDate: null }],
+    }} />);
+    expect(within(screen.getByRole("region", { name: "Experience" })).getByText(/^Plovdiv, /)).toBeVisible();
+    expect(within(screen.getByRole("region", { name: "Education" })).getByRole("heading", { name: "BSc, Computer Science, Technical University of Sofia" })).toBeVisible();
+  });
+
+  it("lists a general skill with no project behind it", () => {
+    render(<Portfolio data={{ ...base, skills: [...base.skills, { name: "Team leadership", category: "Other", projects: [] }] }} />);
+    const row = within(screen.getByRole("region", { name: "Skills" })).getByText("Team leadership").closest("li")!;
+    expect(row).not.toHaveAttribute("title");
+    expect(row).not.toHaveTextContent("used in");
   });
 
   it("leaves out sections with nothing in them and shows CEFR levels", () => {

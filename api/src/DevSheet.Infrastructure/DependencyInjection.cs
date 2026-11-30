@@ -20,6 +20,8 @@ public static class DependencyInjection
         services.AddScoped<IGitHubRepoSource, OctokitRepoSource>();
         services.AddScoped<IGitHubSyncService, GitHubSyncService>();
         services.AddScoped<DevSheet.Infrastructure.Skills.ProjectSkillService>();
+        services.AddScoped<DevSheet.Infrastructure.Skills.AccountSkillService>();
+        services.AddScoped<DevSheet.Infrastructure.Import.ImportService>();
         services.AddScoped<DevSheet.Infrastructure.Career.CareerService>();
         services.AddScoped<DevSheet.Infrastructure.Cv.CvDataService>();
         services.AddScoped<DevSheet.Infrastructure.Accounts.AccountService>();
