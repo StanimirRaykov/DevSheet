@@ -31,7 +31,9 @@ Key design decisions
 - **Rejected skill links are kept**, so dismissed suggestions are not proposed again.
 - **GitHub tokens are encrypted at rest** (ASP.NET Data Protection) and never sent to the browser.
 - **Public pages read stored data only** and never call GitHub.
-- **LinkedIn:** no API access; planned as a one-time import of the user's own data export (CSV).
+- **LinkedIn:** no API access, so the user uploads their own data export (a ZIP of CSV files). Import, not sync:
+  the upload returns a review and saves nothing; only the rows the user keeps are saved. The file is read in memory
+  and not kept. Skills arrive as suggestions; projects without a repo arrive Pending.
 
 ## Run locally
 
@@ -119,6 +121,7 @@ The backlog lives in `docs/BACKLOG.md` and `docs/issues/` (detailed issues, crea
 - [x] Profile, work history and education forms
 - [x] CV PDF (modern IT template) and a "Europass-style" PDF; languages with CEFR levels and certifications
 - [x] Accounts with email and password or Google; GitHub only connects for repository sync
-- [ ] Sign in with Apple, LinkedIn data import
+- [x] LinkedIn data-export import with a review step
+- [ ] Sign in with Apple
 - [ ] Europass Candidate XML export (importable into the Europass editor), see [`docs/EUROPASS.md`](docs/EUROPASS.md)
 - Cut for now: custom domains, payments, live-demo iframes, per-job CV tailoring (future work)

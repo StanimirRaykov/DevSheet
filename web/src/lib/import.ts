@@ -79,11 +79,17 @@ export const rowKey = (section: Section, id: number | string) => `${section}:${i
 
 const rowsOf = (p: ImportProposal, s: ListSection): ProposedRow<unknown>[] => p[s] as ProposedRow<unknown>[];
 
-/** Every row that would change something starts ticked. "Same" rows have nothing to do and cannot be ticked. */
+/** Contact details are personal: offered, but the person ticks them. */
+const ASK_FIRST = new Set(["email", "phone"]);
+
+/**
+ * New rows start ticked. Rows that would replace what the person wrote start unticked, and so do contact details.
+ * "Same" rows have nothing to do and cannot be ticked.
+ */
 export function initialSelection(p: ImportProposal): Set<string> {
   const keys = new Set<string>();
-  for (const f of p.profile) if (f.action !== "Same") keys.add(rowKey("profile", f.field));
-  for (const s of LIST_SECTIONS) rowsOf(p, s).forEach((r, i) => r.action !== "Same" && keys.add(rowKey(s, i)));
+  for (const f of p.profile) if (f.action === "New" && !ASK_FIRST.has(f.field)) keys.add(rowKey("profile", f.field));
+  for (const s of LIST_SECTIONS) rowsOf(p, s).forEach((r, i) => r.action === "New" && keys.add(rowKey(s, i)));
   return keys;
 }
 

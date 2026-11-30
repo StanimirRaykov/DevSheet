@@ -9,6 +9,8 @@ const proposal: ImportProposal = {
   profile: [
     { field: "headline", label: "Headline", action: "Replace", proposed: "Backend developer", current: "Student" },
     { field: "fullName", label: "Name", action: "Same", proposed: "Vera Testova", current: "Vera Testova" },
+    { field: "email", label: "Email", action: "New", proposed: "vera@example.test", current: "" },
+    { field: "summary", label: "Summary", action: "New", proposed: "I build APIs.", current: "" },
   ],
   experience: [
     { action: "Same", item: job("Rila Freight"), current: null },
@@ -27,12 +29,12 @@ const proposal: ImportProposal = {
 };
 
 describe("import selection", () => {
-  it("ticks every row that changes something and never a Same row", () => {
+  it("ticks new rows, but not replacements, contact details or Same rows", () => {
     expect([...initialSelection(proposal)].sort()).toEqual(
-      ["experience:1", "experience:2", "profile:headline", "skills:0"].sort(),
+      ["experience:1", "experience:2", "profile:summary", "skills:0"].sort(),
     );
     expect(selectableKeys(proposal, "experience")).toEqual(["experience:1", "experience:2"]);
-    expect(selectableKeys(proposal, "profile")).toEqual(["profile:headline"]);
+    expect(selectableKeys(proposal, "profile")).toEqual(["profile:headline", "profile:email", "profile:summary"]);
   });
 
   it("sends only the ticked rows, and leaves Same rows out even when ticked", () => {

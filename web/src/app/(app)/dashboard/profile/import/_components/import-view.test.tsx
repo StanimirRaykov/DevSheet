@@ -77,18 +77,19 @@ describe("ImportView", () => {
     expect(uploads[0].get("file")).toBeInstanceOf(File);
     expect(screen.getByText(/Profile.csv, Positions.csv, Skills.csv/)).toBeVisible();
 
-    expect(screen.getByRole("checkbox", { name: "Import Headline" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Import Headline" })).not.toBeChecked(); // replacing is opt-in
     expect(screen.getByText("Student")).toBeVisible(); // what it replaces
     expect(screen.getByRole("checkbox", { name: "Import Backend developer, Rila Freight" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Import Intern, Acme" })).toBeDisabled();
     expect(screen.getByRole("checkbox", { name: "Import C#: Confirmed" })).toBeDisabled();
     expect(screen.getByText("Vitosha Labs: no start date in the export")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Import 3 rows" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Import 2 rows" })).toBeEnabled();
   });
 
   it("imports only the ticked rows and shows what was saved", async () => {
     await review();
     await userEvent.click(screen.getByRole("checkbox", { name: "Import Docker" }));
+    await userEvent.click(screen.getByRole("checkbox", { name: "Import Headline" }));
     await userEvent.click(screen.getByRole("button", { name: "Import 2 rows" }));
 
     expect(applied).toEqual([{
@@ -103,7 +104,7 @@ describe("ImportView", () => {
   it("puts a refused row's error on that row and saves nothing", async () => {
     applyAnswer = () => ({ ok: false, status: 400, data: null, errors: { "experience[0].title": ["Must be at most 200 characters."] }, body: null });
     await review();
-    await userEvent.click(screen.getByRole("button", { name: "Import 3 rows" }));
+    await userEvent.click(screen.getByRole("button", { name: "Import 2 rows" }));
 
     const row = screen.getByRole("checkbox", { name: "Import Backend developer, Rila Freight" }).closest("li")!;
     expect(await within(row).findByText("Must be at most 200 characters.")).toBeVisible();
