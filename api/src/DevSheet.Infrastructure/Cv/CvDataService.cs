@@ -36,7 +36,7 @@ public class CvDataService(AppDbContext db)
             {
                 Title = p.TitleOverride ?? p.GithubRepo!.Name,
                 Description = p.DescriptionOverride ?? p.GithubRepo!.Description,
-                Url = p.GithubRepo!.HtmlUrl,
+                Url = p.Url ?? p.GithubRepo!.HtmlUrl ?? "",
                 Skills = p.Skills.Where(ps => ps.Status == LinkStatus.Confirmed).OrderBy(ps => ps.Skill!.Name).Select(ps => ps.Skill!.Name),
             })
             .ToListAsync(ct);

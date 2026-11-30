@@ -30,7 +30,7 @@ public class LinkedInExportReaderTests
     private static readonly string Fixtures = Path.Combine(AppContext.BaseDirectory, "Fixtures", "LinkedIn");
 
     /// <summary>The fixture files zipped as LinkedIn does, optionally under a folder and with extra entries.</summary>
-    private static MemoryStream Zip(string? folder = null, Action<ZipArchive>? extra = null, Func<string, bool>? include = null)
+    internal static MemoryStream Zip(string? folder = null, Action<ZipArchive>? extra = null, Func<string, bool>? include = null)
     {
         var memory = new MemoryStream();
         using (var zip = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))

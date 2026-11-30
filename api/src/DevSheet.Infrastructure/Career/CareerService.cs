@@ -208,7 +208,7 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
     private DateOnly Today => DateOnly.FromDateTime((clock ?? TimeProvider.System).GetUtcNow().UtcDateTime);
 
     // ---- mapping ----
-    private static void Apply(WorkExperience w, ExperienceInput i)
+    internal static void Apply(WorkExperience w, ExperienceInput i)
     {
         w.Company = i.Company!.Trim();
         w.Title = i.Title!.Trim();
@@ -218,7 +218,7 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
         w.Description = i.Description?.Trim() ?? "";
     }
 
-    private static void Apply(Education e, EducationInput i)
+    internal static void Apply(Education e, EducationInput i)
     {
         e.Institution = i.Institution!.Trim();
         e.Degree = i.Degree?.Trim() ?? "";
@@ -227,7 +227,7 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
         e.EndDate = i.EndDate;
     }
 
-    private static void Apply(Language l, LanguageInput i)
+    internal static void Apply(Language l, LanguageInput i)
     {
         l.Name = i.Name!.Trim();
         l.IsoCode = string.IsNullOrWhiteSpace(i.IsoCode) ? null : i.IsoCode.Trim();
@@ -239,7 +239,7 @@ public class CareerService(AppDbContext db, TimeProvider? clock = null)
         l.Writing = i.Writing;
     }
 
-    private static void Apply(Certification c, CertificationInput i)
+    internal static void Apply(Certification c, CertificationInput i)
     {
         c.Name = i.Name!.Trim();
         c.Issuer = i.Issuer?.Trim() ?? "";

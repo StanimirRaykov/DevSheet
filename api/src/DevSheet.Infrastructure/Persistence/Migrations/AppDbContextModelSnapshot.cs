@@ -423,6 +423,10 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                     b.Property<string>("TitleOverride")
                         .HasColumnType("text");
 
+                    b.Property<string>("Url")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid");
 

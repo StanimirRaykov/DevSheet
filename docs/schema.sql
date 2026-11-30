@@ -195,6 +195,7 @@ CREATE TABLE "Projects" (
     "GithubRepoId" uuid,
     "TitleOverride" text,
     "DescriptionOverride" text,
+    "Url" character varying(2000),
     "Status" integer NOT NULL,
     "DisplayOrder" integer NOT NULL,
     CONSTRAINT "PK_Projects" PRIMARY KEY ("Id"),

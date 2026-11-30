@@ -65,6 +65,7 @@ public static class ModernCvRenderer
                                 item.Item().Text(t =>
                                 {
                                     t.Span(p.Title).SemiBold();
+                                    if (string.IsNullOrWhiteSpace(p.Url)) return; // an imported project may have no link
                                     t.Span("  ");
                                     t.Hyperlink(p.Url, p.Url).FontSize(8).FontColor(Accent).Underline();
                                 });

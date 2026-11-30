@@ -98,10 +98,15 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
             .Select(p => new
             {
                 p.Id, p.Status,
+                // A project imported from LinkedIn has no repo: its own title and link, no stars or languages.
                 Title = p.TitleOverride ?? p.GithubRepo!.Name,
                 Description = p.DescriptionOverride ?? p.GithubRepo!.Description,
-                Url = p.GithubRepo!.HtmlUrl, p.GithubRepo.Stars, p.GithubRepo.LanguagesJson,
-                p.GithubRepo.SourceMissing, p.GithubRepo.PushedAt,
+                Url = p.Url ?? p.GithubRepo!.HtmlUrl ?? "",
+                Stars = p.GithubRepo != null ? p.GithubRepo.Stars : 0,
+                LanguagesJson = p.GithubRepo != null ? p.GithubRepo.LanguagesJson : "{}",
+                SourceMissing = p.GithubRepo != null && p.GithubRepo.SourceMissing,
+                PushedAt = p.GithubRepo != null ? p.GithubRepo.PushedAt : null,
+                FromGithub = p.GithubRepoId != null,
                 Skills = p.Skills.OrderBy(ps => ps.Skill!.Name)
                     .Select(ps => new { ps.SkillId, Name = ps.Skill!.Name, ps.Status })
             }).ToListAsync());

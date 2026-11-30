@@ -67,6 +67,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         });
         b.Entity<GithubRepo>().HasIndex(r => new { r.UserId, r.GithubRepoId }).IsUnique();
         b.Entity<ProjectSkill>().HasKey(ps => new { ps.ProjectId, ps.SkillId });
+        b.Entity<Project>().Property(p => p.Url).HasMaxLength(2000);
         b.Entity<Project>().HasMany(p => p.Skills).WithOne(ps => ps.Project).HasForeignKey(ps => ps.ProjectId);
         b.Entity<AccountSkill>(e =>
         {

@@ -116,6 +116,7 @@ erDiagram
         uuid GithubRepoId FK "nullable"
         text TitleOverride
         text DescriptionOverride
+        text Url "nullable, a project without a repo"
         int Status "0 Pending, 1 Visible, 2 Hidden"
         int DisplayOrder
     }
@@ -217,6 +218,9 @@ erDiagram
 - **GitHub is a connection.** `GithubConnections` (0 or 1 per user) holds the GitHub account repos are synced from and
   its encrypted token, keyed by GitHub's numeric id (logins can change). One GitHub account feeds at most one DevSheet
   account. `Slug` is a separate, unique, public value (3-30 lowercase letters, digits, hyphens; not a reserved route).
+- **Projects without a repo.** A project imported from LinkedIn has no `GithubRepoId`: its title, description and
+  link live in `TitleOverride`, `DescriptionOverride` and `Url`. It arrives `Pending` like a synced repo, and GitHub
+  sync never touches it.
 - **Deletes.** Deleting a user cascades to everything they own. `Projects.GithubRepoId` has no cascade:
   a repo row cannot be deleted while a project references it (repos that vanish from GitHub are flagged
   `SourceMissing`, not deleted).
