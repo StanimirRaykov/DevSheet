@@ -107,7 +107,7 @@ erDiagram
         boolean IsFork
         timestamptz PushedAt
         text LanguagesJson "language -> bytes"
-        text ETag
+        text ETag "languages ETag, for If-None-Match"
         boolean SourceMissing
     }
     Projects {
@@ -188,6 +188,9 @@ erDiagram
 - **Two data layers.** `GithubRepos` is a read-only copy of GitHub data; only the sync job writes it.
   `Projects` is the user-owned layer (title/description overrides, status, order). Re-sync never
   touches `Projects`, so user edits survive.
+- **Conditional sync.** `GithubRepos.ETag` is the ETag GitHub sent with the repo's languages. Sync sends it back as
+  `If-None-Match`; a 304 keeps `LanguagesJson` as it is and costs no rate-limit quota. A repo whose languages were
+  never fetched (sync stopped by the rate limit) has `{}` and no ETag.
 - **Approve-first.** New repos create a `Projects` row with `Status = 0 (Pending)`. Only `Status = 1 (Visible)`
   projects appear on the public page or in a CV.
 - **Skill links keep their state.** `ProjectSkills` rows are never deleted by sync. `Rejected` rows are

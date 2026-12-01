@@ -33,7 +33,7 @@ account for the same login. Signing up, confirming and resetting are tested thro
 - It is mapped **only in the Testing environment**. In Development, Staging and Production the route does not exist (404);
   `TestingSupportTests` checks this.
 - `Testing:StubGitHub=true` replaces the GitHub client with three fixed, fictional repositories (`ledger-api`, `trail-map`,
-  `dotfiles`). It is off by default, because the API's own integration tests also run in Testing with their own fakes.
+  `dotfiles`), with fixed ETags, so a second sync gets 304 for each. It is off by default, because the API's own integration tests also run in Testing with their own fakes.
 
 ## What is tested
 

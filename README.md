@@ -122,6 +122,7 @@ The backlog lives in `docs/BACKLOG.md` and `docs/issues/` (detailed issues, crea
 - [x] CV PDF (modern IT template) and a "Europass-style" PDF; languages with CEFR levels and certifications
 - [x] Accounts with email and password or Google; GitHub only connects for repository sync
 - [x] LinkedIn data-export import with a review step
+- [x] GitHub sync uses ETags (unchanged repos cost no quota) and stops early when the rate limit runs low
 - [ ] Sign in with Apple
 - [ ] Europass Candidate XML export (importable into the Europass editor), see [`docs/EUROPASS.md`](docs/EUROPASS.md)
 - Cut for now: custom domains, payments, live-demo iframes, per-job CV tailoring (future work)
