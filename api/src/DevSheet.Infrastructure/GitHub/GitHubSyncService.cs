@@ -21,8 +21,8 @@ public class GitHubSyncService(
         var now = clock.GetUtcNow().UtcDateTime;
         if (github.LastSyncedAt is { } last && now - last < MinInterval) return 0;
 
-        var remote = await source.GetPublicReposAsync(
-            github.Login, tokens.Unprotect(github.EncryptedToken), MaxRepos, ct);
+        var token = tokens.Unprotect(github.EncryptedToken);
+        var remote = await source.GetPublicReposAsync(github.Login, token, MaxRepos, ct);
 
         var aliasToSkillId = await db.SkillAliases.ToDictionaryAsync(a => a.Alias, a => a.SkillId, ct);
         var projectsByRepo = (await db.Projects.Include(p => p.Skills)
@@ -52,12 +52,12 @@ public class GitHubSyncService(
             repo.Stars = r.Stars;
             repo.IsFork = r.IsFork;
             repo.PushedAt = r.PushedAt;
-            repo.LanguagesJson = JsonSerializer.Serialize(r.Languages);
             repo.SourceMissing = false;
+            var languages = await RefreshLanguagesAsync(repo, r, token, ct);
 
             // Suggest skills. Forks are skipped: their languages are not the user's work.
             if (!r.IsFork && projectsByRepo.TryGetValue(repo.Id, out var project))
-                SuggestSkills(project, SkillDetector.Detect(r.Languages, aliasToSkillId));
+                SuggestSkills(project, SkillDetector.Detect(languages, aliasToSkillId));
         }
 
         // Repos that vanished keep their Project; just flag the source.
@@ -67,6 +67,21 @@ public class GitHubSyncService(
         github.LastSyncedAt = now;
         await db.SaveChangesAsync(ct);
         return added;
+    }
+
+    /// <summary>
+    /// Asks for the repo's languages with the stored ETag. On 304 the stored languages stand (and the call
+    /// cost no rate limit); otherwise the new languages and ETag are stored. Returns the current languages.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<string, long>> RefreshLanguagesAsync(
+        GithubRepo repo, RemoteRepo remote, string token, CancellationToken ct)
+    {
+        var answer = await source.GetLanguagesAsync(token, remote, repo.ETag, ct);
+        if (answer.IsNotModified)
+            return JsonSerializer.Deserialize<Dictionary<string, long>>(repo.LanguagesJson) ?? new();
+        repo.LanguagesJson = JsonSerializer.Serialize(answer.Languages);
+        repo.ETag = answer.ETag;
+        return answer.Languages;
     }
 
     /// <summary>
