@@ -12,17 +12,34 @@ public class GitHubSyncService(
 {
     public static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(15);
     private const int MaxRepos = 30; // demo cap: one languages call per repo
+    /// <summary>Stop the languages calls when GitHub's quota left drops under this: leave room for the user's other syncs.</summary>
+    public const int MinRemaining = 100;
 
-    public async Task<int> SyncAsync(Guid userId, CancellationToken ct = default)
+    public async Task<SyncResult> SyncAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await db.Users.Include(u => u.Repos).Include(u => u.GithubConnection).FirstAsync(u => u.Id == userId, ct);
         var github = user.GithubConnection;
-        if (github is null) return 0;
+        if (github is null) return new SyncResult(0);
         var now = clock.GetUtcNow().UtcDateTime;
-        if (github.LastSyncedAt is { } last && now - last < MinInterval) return 0;
+        if (github.LastSyncedAt is { } last && now - last < MinInterval) return new SyncResult(0);
+        // Set before any GitHub call: a sync stopped by the rate limit still waits MinInterval before the next.
+        github.LastSyncedAt = now;
 
         var token = tokens.Unprotect(github.EncryptedToken);
-        var remote = await source.GetPublicReposAsync(github.Login, token, MaxRepos, ct);
+        RemoteRepoList remote;
+        try
+        {
+            remote = await source.GetPublicReposAsync(github.Login, token, MaxRepos, ct);
+        }
+        catch (GitHubRateLimitException e)
+        {
+            // No list, so nothing is known about the repos: change nothing (and flag nothing as gone).
+            await db.SaveChangesAsync(ct);
+            return new SyncResult(0, RateLimited: true, e.ResetsAt);
+        }
+        var rate = remote.Rate;
+        var rateLimited = false;
+        DateTime? resetsAt = null;
 
         var aliasToSkillId = await db.SkillAliases.ToDictionaryAsync(a => a.Alias, a => a.SkillId, ct);
         var projectsByRepo = (await db.Projects.Include(p => p.Skills)
@@ -31,7 +48,7 @@ public class GitHubSyncService(
 
         var seen = new HashSet<long>();
         var added = 0;
-        foreach (var r in remote)
+        foreach (var r in remote.Repos)
         {
             seen.Add(r.Id);
             var repo = user.Repos.FirstOrDefault(x => x.GithubRepoId == r.Id);
@@ -53,7 +70,24 @@ public class GitHubSyncService(
             repo.IsFork = r.IsFork;
             repo.PushedAt = r.PushedAt;
             repo.SourceMissing = false;
-            var languages = await RefreshLanguagesAsync(repo, r, token, ct);
+
+            // Quota low: this repo keeps its old languages (a new one stays empty, with no ETag) until a later sync.
+            if (!rateLimited && rate is { } known && known.Remaining < MinRemaining)
+                (rateLimited, resetsAt) = (true, known.ResetsAt);
+            if (rateLimited) continue;
+
+            RemoteLanguages answer;
+            try
+            {
+                answer = await source.GetLanguagesAsync(token, r, repo.ETag, ct);
+            }
+            catch (GitHubRateLimitException e)
+            {
+                (rateLimited, resetsAt) = (true, e.ResetsAt);
+                continue;
+            }
+            rate = answer.Rate ?? rate;
+            var languages = StoreLanguages(repo, answer);
 
             // Suggest skills. Forks are skipped: their languages are not the user's work.
             if (!r.IsFork && projectsByRepo.TryGetValue(repo.Id, out var project))
@@ -64,19 +98,16 @@ public class GitHubSyncService(
         foreach (var gone in user.Repos.Where(x => !seen.Contains(x.GithubRepoId)))
             gone.SourceMissing = true;
 
-        github.LastSyncedAt = now;
         await db.SaveChangesAsync(ct);
-        return added;
+        return new SyncResult(added, rateLimited, resetsAt);
     }
 
     /// <summary>
-    /// Asks for the repo's languages with the stored ETag. On 304 the stored languages stand (and the call
-    /// cost no rate limit); otherwise the new languages and ETag are stored. Returns the current languages.
+    /// Applies a languages answer. On 304 the stored languages stand (and the call cost no quota); otherwise
+    /// the new languages and ETag are stored. Returns the current languages.
     /// </summary>
-    private async Task<IReadOnlyDictionary<string, long>> RefreshLanguagesAsync(
-        GithubRepo repo, RemoteRepo remote, string token, CancellationToken ct)
+    private static IReadOnlyDictionary<string, long> StoreLanguages(GithubRepo repo, RemoteLanguages answer)
     {
-        var answer = await source.GetLanguagesAsync(token, remote, repo.ETag, ct);
         if (answer.IsNotModified)
             return JsonSerializer.Deserialize<Dictionary<string, long>>(repo.LanguagesJson) ?? new();
         repo.LanguagesJson = JsonSerializer.Serialize(answer.Languages);

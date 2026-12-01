@@ -1,11 +1,16 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using System.Web;
 using AspNet.Security.OAuth.GitHub;
+using DevSheet.Application.Abstractions;
 using DevSheet.Domain.Entities;
 using Microsoft.AspNetCore.Authentication.Google;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 
 namespace DevSheet.Tests;
@@ -46,6 +51,30 @@ public class AccountApiTests(WebApplicationFactory<Program> factory) : IClassFix
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Contains("Connect GitHub", await response.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Sync_says_when_the_GitHub_quota_ran_out_and_when_it_resets()
+    {
+        var user = await UserWith(github: true, LoginProviders.Google);
+        var source = new FakeSource { ListRateLimited = true };
+        using var factory = _api.Factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.RemoveAll<IGitHubRepoSource>();
+            s.AddSingleton<IGitHubRepoSource>(source);
+            s.RemoveAll<ITokenProtector>();
+            s.AddSingleton<ITokenProtector, PassthroughProtector>();
+        }));
+        var client = factory.CreateClient();
+        client.DefaultRequestHeaders.Add(TestAuthHandler.Header, user.Id.ToString());
+
+        var response = await client.PostAsync("/api/me/sync", null);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, body.GetProperty("added").GetInt32());
+        Assert.True(body.GetProperty("rateLimited").GetBoolean());
+        Assert.Equal(source.ResetsAt, body.GetProperty("resetsAt").GetDateTime().ToUniversalTime());
     }
 
     [Fact]

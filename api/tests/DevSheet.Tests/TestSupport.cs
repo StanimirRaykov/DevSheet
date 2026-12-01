@@ -78,19 +78,33 @@ public class FakeSource : IGitHubRepoSource
     public int Calls { get; private set; }
     public List<LanguagesCall> LanguageCalls { get; } = new();
 
-    public Task<IReadOnlyList<RemoteRepo>> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default)
+    /// <summary>Quota left. Null: no rate-limit headers. Each list call and each 200 costs one; a 304 costs nothing.</summary>
+    public int? Remaining { get; set; }
+    public DateTime ResetsAt { get; set; } = new(2026, 11, 16, 10, 0, 0, DateTimeKind.Utc);
+    /// <summary>The list call answers "rate limit exceeded".</summary>
+    public bool ListRateLimited { get; set; }
+    /// <summary>Languages calls after this many answer "rate limit exceeded".</summary>
+    public int? LanguagesRateLimitedAfter { get; set; }
+
+    private GitHubRateLimit? Rate => Remaining is { } r ? new GitHubRateLimit(r, ResetsAt) : null;
+
+    public Task<RemoteRepoList> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default)
     {
         Calls++;
-        return Task.FromResult<IReadOnlyList<RemoteRepo>>(Repos.Select(r => r.Meta).ToList());
+        if (ListRateLimited) throw new GitHubRateLimitException(ResetsAt);
+        Remaining--;
+        return Task.FromResult(new RemoteRepoList(Repos.Select(r => r.Meta).ToList(), Rate));
     }
 
     public Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default)
     {
+        if (LanguageCalls.Count >= LanguagesRateLimitedAfter) throw new GitHubRateLimitException(ResetsAt);
         var held = Repos.Single(r => r.Meta.Id == repo.Id);
         var current = ETagOf(held.Languages);
         var notModified = etag == current;
         LanguageCalls.Add(new LanguagesCall(repo.Name, etag, notModified));
-        return Task.FromResult(notModified ? RemoteLanguages.NotModified : RemoteLanguages.Changed(held.Languages, current));
+        if (!notModified) Remaining--;
+        return Task.FromResult(notModified ? RemoteLanguages.NotModified(Rate) : RemoteLanguages.Changed(held.Languages, current, Rate));
     }
 
     public static string ETagOf(IReadOnlyDictionary<string, long> languages) =>

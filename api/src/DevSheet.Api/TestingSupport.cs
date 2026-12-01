@@ -103,8 +103,8 @@ public static class TestingSupport
             ["dotfiles"] = new() { ["Shell"] = 2_000 },
         };
 
-        public Task<IReadOnlyList<RemoteRepo>> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<RemoteRepo>>(
+        public Task<RemoteRepoList> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default) =>
+            Task.FromResult(new RemoteRepoList(
             [
                 new(910_001, login, "ledger-api", "A double-entry bookkeeping API.", $"https://github.com/{login}/ledger-api", 12, false,
                     new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc)),
@@ -112,13 +112,13 @@ public static class TestingSupport
                     new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
                 new(910_003, login, "dotfiles", null, $"https://github.com/{login}/dotfiles", 0, false,
                     new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc)),
-            ]);
+            ], Rate: null));
 
         /// <summary>The stub's data never changes, so a request with the stub's ETag gets 304.</summary>
         public Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default)
         {
             var current = $"\"stub-{repo.Name}\"";
-            return Task.FromResult(etag == current ? RemoteLanguages.NotModified : RemoteLanguages.Changed(Languages[repo.Name], current));
+            return Task.FromResult(etag == current ? RemoteLanguages.NotModified() : RemoteLanguages.Changed(Languages[repo.Name], current));
         }
     }
 }

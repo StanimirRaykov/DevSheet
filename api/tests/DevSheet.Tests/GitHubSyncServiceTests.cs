@@ -22,7 +22,7 @@ public class GitHubSyncServiceTests
         using var _ = t;
         src.Repos = [FakeSource.Repo(1, "a"), FakeSource.Repo(2, "b")];
 
-        var added = await svc.SyncAsync(user.Id);
+        var added = (await svc.SyncAsync(user.Id)).Added;
 
         Assert.Equal(2, added);
         var projects = await t.Db.Projects.ToListAsync();
@@ -45,7 +45,7 @@ public class GitHubSyncServiceTests
 
         clock.Advance(GitHubSyncService.MinInterval + TimeSpan.FromMinutes(1));
         src.Repos = [FakeSource.Repo(1, "a", stars: 99)];
-        var added = await svc.SyncAsync(user.Id);
+        var added = (await svc.SyncAsync(user.Id)).Added;
 
         Assert.Equal(0, added);
         var repo = await t.Db.GithubRepos.SingleAsync();
@@ -138,7 +138,7 @@ public class GitHubSyncServiceTests
         await svc.SyncAsync(user.Id);
 
         clock.Advance(TimeSpan.FromMinutes(5));
-        var added = await svc.SyncAsync(user.Id);
+        var added = (await svc.SyncAsync(user.Id)).Added;
 
         Assert.Equal(0, added);
         Assert.Equal(1, src.Calls); // GitHub was not called again
