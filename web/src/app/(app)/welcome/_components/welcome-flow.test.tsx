@@ -95,6 +95,16 @@ describe("WelcomeFlow", () => {
     expect(saved()).toContain('PUT /api/me/onboarding/step {"step":"Sync"}');
   });
 
+  it("tells when GitHub's limit cut the first sync short, and still lets the user go on", async () => {
+    api(view({ step: "Sync", githubLogin: "ana-gh" }), (path) =>
+      path === "/api/me/sync" ? ok({ added: 2, rateLimited: true, resetsAt: null })
+        : path === "/api/me/projects" ? ok([project("a", "api"), project("b", "web")]) : undefined);
+    renderFlow();
+    expect(await screen.findByText("2 repositories found.")).toBeVisible();
+    expect(screen.getByText(/hourly limit was reached.*Sync again later\./)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+  });
+
   it("goes straight to the end when GitHub is skipped, and that finishes the flow", async () => {
     api(view({ step: "Github" }));
     renderFlow();

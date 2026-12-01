@@ -10,6 +10,7 @@ import { PUBLIC_API } from "@/lib/api";
 import { knownProviders, SIGN_IN_PROVIDERS, type SignInProvider } from "@/lib/auth-providers";
 import { send } from "@/lib/client";
 import { formatTimeAgo } from "@/lib/dates";
+import { rateLimitNote, type SyncResult } from "@/lib/sync";
 import { PasswordSection, type PasswordStatus } from "./password-section";
 import { SettingsLoadError, SettingsLoading, SettingsSection } from "./settings-section";
 
@@ -145,14 +146,16 @@ export function GithubConnection() {
 
   async function sync() {
     setSyncing(true);
-    const r = await send<{ added: number }>("/api/me/sync", "POST");
+    const r = await send<SyncResult>("/api/me/sync", "POST");
     setSyncing(false);
     if (r.data) {
       const added = r.data.added;
+      const note = rateLimitNote(r.data);
+      const count = added === 0 ? "No new repositories." : `${added} new ${added === 1 ? "repository" : "repositories"} waiting for review.`;
       toast({
         title: "GitHub synced",
-        description: added === 0 ? "No new repositories." : `${added} new ${added === 1 ? "repository" : "repositories"} waiting for review.`,
-        tone: "success",
+        description: note ? `${count} ${note}` : count,
+        tone: note ? "neutral" : "success",
       });
       router.refresh();
     } else {

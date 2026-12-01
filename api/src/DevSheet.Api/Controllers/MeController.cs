@@ -68,7 +68,8 @@ public class MeController(AppDbContext db, IGitHubSyncService sync, ProjectSkill
     {
         if (!await db.GithubConnections.AnyAsync(c => c.UserId == Uid))
             return Conflict(new { error = "Connect GitHub to sync your repositories." });
-        return Ok(new { added = await sync.SyncAsync(Uid) });
+        var result = await sync.SyncAsync(Uid);
+        return Ok(new { added = result.Added, rateLimited = result.RateLimited, resetsAt = result.ResetsAt });
     }
 
     /// <summary>The ways this account can sign in.</summary>

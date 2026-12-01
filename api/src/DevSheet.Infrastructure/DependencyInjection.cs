@@ -17,7 +17,8 @@ public static class DependencyInjection
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton(Email.SmtpOptions.From(config));
         services.AddSingleton<IEmailSender, Email.SmtpEmailSender>();
-        services.AddScoped<IGitHubRepoSource, OctokitRepoSource>();
+        services.AddScoped<IGitHubRepoSource>(sp =>
+            new OctokitRepoSource(OctokitRepoSource.SharedHttp, sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IGitHubSyncService, GitHubSyncService>();
         services.AddScoped<DevSheet.Infrastructure.Skills.ProjectSkillService>();
         services.AddScoped<DevSheet.Infrastructure.Skills.AccountSkillService>();

@@ -96,15 +96,29 @@ public static class TestingSupport
     /// <summary>Fixed, fictional repositories for the stubbed sync.</summary>
     public sealed class StubRepoSource : IGitHubRepoSource
     {
-        public Task<IReadOnlyList<RemoteRepo>> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default) =>
-            Task.FromResult<IReadOnlyList<RemoteRepo>>(
+        private static readonly Dictionary<string, Dictionary<string, long>> Languages = new()
+        {
+            ["ledger-api"] = new() { ["C#"] = 90_000, ["PLpgSQL"] = 4_000 },
+            ["trail-map"] = new() { ["TypeScript"] = 50_000, ["CSS"] = 6_000 },
+            ["dotfiles"] = new() { ["Shell"] = 2_000 },
+        };
+
+        public Task<RemoteRepoList> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default) =>
+            Task.FromResult(new RemoteRepoList(
             [
-                new(910_001, "ledger-api", "A double-entry bookkeeping API.", $"https://github.com/{login}/ledger-api", 12, false,
-                    new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), new Dictionary<string, long> { ["C#"] = 90_000, ["PLpgSQL"] = 4_000 }),
-                new(910_002, "trail-map", "Hiking trails on a map.", $"https://github.com/{login}/trail-map", 3, false,
-                    new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), new Dictionary<string, long> { ["TypeScript"] = 50_000, ["CSS"] = 6_000 }),
-                new(910_003, "dotfiles", null, $"https://github.com/{login}/dotfiles", 0, false,
-                    new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc), new Dictionary<string, long> { ["Shell"] = 2_000 }),
-            ]);
+                new(910_001, login, "ledger-api", "A double-entry bookkeeping API.", $"https://github.com/{login}/ledger-api", 12, false,
+                    new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc)),
+                new(910_002, login, "trail-map", "Hiking trails on a map.", $"https://github.com/{login}/trail-map", 3, false,
+                    new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
+                new(910_003, login, "dotfiles", null, $"https://github.com/{login}/dotfiles", 0, false,
+                    new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc)),
+            ], Rate: null));
+
+        /// <summary>The stub's data never changes, so a request with the stub's ETag gets 304.</summary>
+        public Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default)
+        {
+            var current = $"\"stub-{repo.Name}\"";
+            return Task.FromResult(etag == current ? RemoteLanguages.NotModified() : RemoteLanguages.Changed(Languages[repo.Name], current));
+        }
     }
 }

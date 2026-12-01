@@ -9,17 +9,54 @@ public interface ITokenProtector
 public interface IGitHubSyncService
 {
     /// <summary>Fetches public repos for the user and updates the synced layer. New repos become Pending projects.</summary>
-    Task<int> SyncAsync(Guid userId, CancellationToken ct = default);
+    Task<SyncResult> SyncAsync(Guid userId, CancellationToken ct = default);
 }
 
-public record RemoteRepo(
-    long Id, string Name, string? Description, string HtmlUrl, int Stars,
-    bool IsFork, DateTime? PushedAt, IReadOnlyDictionary<string, long> Languages);
+/// <summary>
+/// What a sync did. <see cref="RateLimited"/>: GitHub's quota ran low, so some repos kept their old languages;
+/// they refresh on a later sync, after <see cref="ResetsAt"/> (UTC) when GitHub said.
+/// </summary>
+public record SyncResult(int Added, bool RateLimited = false, DateTime? ResetsAt = null);
 
-/// <summary>Seam over the GitHub API so sync logic can be tested without network calls.</summary>
+/// <summary>GitHub's quota for this token, from the X-RateLimit-Remaining / X-RateLimit-Reset headers.</summary>
+public record GitHubRateLimit(int Remaining, DateTime ResetsAt);
+
+/// <summary>GitHub refused a call: the rate limit is used up.</summary>
+public class GitHubRateLimitException(DateTime? resetsAt) : Exception("GitHub rate limit exceeded.")
+{
+    public DateTime? ResetsAt { get; } = resetsAt;
+}
+
+/// <summary>One repo from the GitHub repo list. Languages come from a separate call.</summary>
+public record RemoteRepo(
+    long Id, string Owner, string Name, string? Description, string HtmlUrl, int Stars,
+    bool IsFork, DateTime? PushedAt);
+
+/// <summary>
+/// Answer to a languages request. <see cref="IsNotModified"/>: GitHub said 304 to our ETag, so the stored
+/// languages are still right (and the call did not count against the rate limit). Otherwise new data and its ETag.
+/// </summary>
+public record RemoteLanguages(
+    bool IsNotModified, IReadOnlyDictionary<string, long> Languages, string? ETag, GitHubRateLimit? Rate = null)
+{
+    public static RemoteLanguages NotModified(GitHubRateLimit? rate = null) => new(true, new Dictionary<string, long>(), null, rate);
+    public static RemoteLanguages Changed(IReadOnlyDictionary<string, long> languages, string? etag, GitHubRateLimit? rate = null) =>
+        new(false, languages, etag, rate);
+}
+
+/// <summary>The repo list, with the quota left after the call (null when GitHub sent no rate-limit headers).</summary>
+public record RemoteRepoList(IReadOnlyList<RemoteRepo> Repos, GitHubRateLimit? Rate);
+
+/// <summary>
+/// Seam over the GitHub API so sync logic can be tested without network calls.
+/// Both calls throw <see cref="GitHubRateLimitException"/> when GitHub refuses for rate limit.
+/// </summary>
 public interface IGitHubRepoSource
 {
-    Task<IReadOnlyList<RemoteRepo>> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default);
+    Task<RemoteRepoList> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default);
+
+    /// <summary>A repo's languages. Sends <paramref name="etag"/> as If-None-Match when there is one.</summary>
+    Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default);
 }
 
 /// <summary>An email to one person. <see cref="Text"/> is always sent; <see cref="Html"/> is the same content, formatted.</summary>

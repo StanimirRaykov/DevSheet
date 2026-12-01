@@ -62,19 +62,57 @@ public class FakeClock(DateTimeOffset start) : TimeProvider
     public void Advance(TimeSpan by) => _now += by;
 }
 
+/// <summary>A repo as the fake GitHub holds it: the list data plus its languages.</summary>
+public record FakeRepo(RemoteRepo Meta, IReadOnlyDictionary<string, long> Languages);
+
+/// <summary>A languages request the fake received: which repo, the ETag sent, and whether it answered 304.</summary>
+public record LanguagesCall(string Name, string? SentETag, bool NotModified);
+
+/// <summary>
+/// Fake GitHub. Like the real one, the languages ETag follows the content: same languages, same ETag,
+/// and a request whose If-None-Match matches gets 304 (no body).
+/// </summary>
 public class FakeSource : IGitHubRepoSource
 {
-    public List<RemoteRepo> Repos { get; set; } = new();
+    public List<FakeRepo> Repos { get; set; } = new();
     public int Calls { get; private set; }
-    public Task<IReadOnlyList<RemoteRepo>> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default)
+    public List<LanguagesCall> LanguageCalls { get; } = new();
+
+    /// <summary>Quota left. Null: no rate-limit headers. Each list call and each 200 costs one; a 304 costs nothing.</summary>
+    public int? Remaining { get; set; }
+    public DateTime ResetsAt { get; set; } = new(2026, 11, 16, 10, 0, 0, DateTimeKind.Utc);
+    /// <summary>The list call answers "rate limit exceeded".</summary>
+    public bool ListRateLimited { get; set; }
+    /// <summary>Languages calls after this many answer "rate limit exceeded".</summary>
+    public int? LanguagesRateLimitedAfter { get; set; }
+
+    private GitHubRateLimit? Rate => Remaining is { } r ? new GitHubRateLimit(r, ResetsAt) : null;
+
+    public Task<RemoteRepoList> GetPublicReposAsync(string login, string token, int max, CancellationToken ct = default)
     {
         Calls++;
-        return Task.FromResult<IReadOnlyList<RemoteRepo>>(Repos.ToList());
+        if (ListRateLimited) throw new GitHubRateLimitException(ResetsAt);
+        Remaining--;
+        return Task.FromResult(new RemoteRepoList(Repos.Select(r => r.Meta).ToList(), Rate));
     }
 
-    public static RemoteRepo Repo(long id, string name = "repo", int stars = 0,
+    public Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default)
+    {
+        if (LanguageCalls.Count >= LanguagesRateLimitedAfter) throw new GitHubRateLimitException(ResetsAt);
+        var held = Repos.Single(r => r.Meta.Id == repo.Id);
+        var current = ETagOf(held.Languages);
+        var notModified = etag == current;
+        LanguageCalls.Add(new LanguagesCall(repo.Name, etag, notModified));
+        if (!notModified) Remaining--;
+        return Task.FromResult(notModified ? RemoteLanguages.NotModified(Rate) : RemoteLanguages.Changed(held.Languages, current, Rate));
+    }
+
+    public static string ETagOf(IReadOnlyDictionary<string, long> languages) =>
+        "W/\"" + string.Join(",", languages.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => $"{l.Key}={l.Value}")) + "\"";
+
+    public static FakeRepo Repo(long id, string name = "repo", int stars = 0,
         Dictionary<string, long>? languages = null, bool isFork = false) =>
-        new(id, name, "desc", $"https://github.com/alice/{name}", stars, isFork, DateTime.UtcNow,
+        new(new RemoteRepo(id, "alice", name, "desc", $"https://github.com/alice/{name}", stars, isFork, DateTime.UtcNow),
             languages ?? new Dictionary<string, long> { ["C#"] = 1000 });
 }
 

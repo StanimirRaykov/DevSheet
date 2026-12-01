@@ -13,10 +13,11 @@ vi.mock("motion/react", async (original) => ({ ...(await original<object>()), us
 
 const calls: string[] = [];
 let summary: MeSummary;
+let synced: object;
 vi.mock("@/lib/client", () => ({
   send: async (path: string, method = "GET"): Promise<SendResult<unknown>> => {
     calls.push(`${method} ${path}`);
-    const data = method === "POST" ? { added: 2 } : summary;
+    const data = method === "POST" ? synced : summary;
     return { ok: true, status: 200, data, errors: {} };
   },
 }));
@@ -33,6 +34,7 @@ const renderOverview = () => render(<MeProvider me={me}><ToastProvider><Overview
 beforeEach(() => {
   calls.length = 0;
   summary = base;
+  synced = { added: 2, rateLimited: false, resetsAt: null };
 });
 
 describe("Overview", () => {
@@ -77,6 +79,15 @@ describe("Overview", () => {
 
     expect(await screen.findByText("2 new repositories in Pending")).toBeInTheDocument();
     expect(calls).toEqual(["GET /api/me/summary", "POST /api/me/sync", "GET /api/me/summary"]);
+  });
+
+  it("says when GitHub's limit cut the sync short", async () => {
+    synced = { added: 1, rateLimited: true, resetsAt: "2026-12-01T10:00:00Z" };
+    renderOverview();
+    await userEvent.click(await screen.findByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText("1 new repository in Pending")).toBeInTheDocument();
+    expect(screen.getByText(/hourly limit was reached.*Sync again after/)).toBeInTheDocument();
   });
 
   it("offers to connect GitHub when it is not connected", async () => {
