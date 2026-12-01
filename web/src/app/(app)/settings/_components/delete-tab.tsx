@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useMe } from "@/components/me-provider";
 import { Button, Dialog, Field, Input, useToast } from "@/components/ui";
 import { send } from "@/lib/client";
-import { refreshPublicPages } from "../actions";
+import { leaveDeletedAccount } from "../actions";
 import { SettingsSection } from "./settings-section";
 
 /** Leaves the app after the account is gone; a full page load, because the session no longer exists. */
@@ -29,7 +29,8 @@ export function DeleteTab({ onDeleted = goHome }: { onDeleted?: () => void }) {
     setDeleting(true);
     const r = await send("/api/me", "DELETE");
     if (r.ok) {
-      await refreshPublicPages([me.slug]);
+      // The action sends the browser home itself; the full load after it (when it gets that far) drops the client cache.
+      await leaveDeletedAccount(me.slug);
       onDeleted();
       return;
     }
