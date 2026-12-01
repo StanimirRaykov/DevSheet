@@ -112,6 +112,15 @@ describe("GithubConnection", () => {
     expect(refreshed).toBe(1);
   });
 
+  it("adds when to sync again when GitHub's limit cut the sync short", async () => {
+    answer = () => ({ ok: true, status: 200, data: { added: 0, rateLimited: true, resetsAt: null }, errors: {} });
+    renderGithub(true);
+
+    await userEvent.click(screen.getByRole("button", { name: "Sync now" }));
+
+    expect(await screen.findByText(/No new repositories\. GitHub's hourly limit was reached.*Sync again later\./)).toBeVisible();
+  });
+
   it("disconnects only after confirming", async () => {
     answer = () => ({ ok: true, status: 204, data: null, errors: {} });
     renderGithub(true);

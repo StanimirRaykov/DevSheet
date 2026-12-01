@@ -9,6 +9,7 @@ import { Button, EmptyState, Input, Panel, Select, Skeleton, Tabs, buttonClasses
 import { PUBLIC_API, type DashboardProject, type ProjectStatus } from "@/lib/api";
 import { send } from "@/lib/client";
 import { formatTimeAgo } from "@/lib/dates";
+import { syncedToast, type SyncResult } from "@/lib/sync";
 import {
   PROJECT_TABS, countByTab, defaultTab, visibleProjects, withPrevious, withStatus,
   type ProjectSort, type ProjectTab,
@@ -113,7 +114,7 @@ export function ProjectsView() {
 
   async function sync() {
     setSyncing(true);
-    const r = await send<{ added: number }>("/api/me/sync", "POST");
+    const r = await send<SyncResult>("/api/me/sync", "POST");
     setSyncing(false);
     if (!r.ok) {
       toast({ tone: "danger", title: "Sync failed", description: "GitHub did not answer. Try again in a moment." });
@@ -121,9 +122,9 @@ export function ProjectsView() {
     }
     await load();
     router.refresh(); // the last-synced time in `me`
-    const added = r.data?.added ?? 0;
-    toast({ tone: "success", title: added === 0 ? "No new repositories" : `${added} new ${added === 1 ? "repository" : "repositories"} in Pending` });
-    if (added > 0) changeTab("pending");
+    const result = r.data ?? { added: 0 };
+    toast(syncedToast(result));
+    if (result.added > 0) changeTab("pending");
   }
 
   const open = list.find((p) => p.id === openId) ?? null;

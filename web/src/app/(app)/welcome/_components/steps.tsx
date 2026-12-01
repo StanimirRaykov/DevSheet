@@ -7,6 +7,7 @@ import { GithubMark } from "@/components/github-mark";
 import { Button, EmptyState, Field, Input, Spinner, buttonClasses, cn } from "@/components/ui";
 import { PUBLIC_API, topLanguages, type DashboardProject } from "@/lib/api";
 import { send, type FieldErrors } from "@/lib/client";
+import { rateLimitNote, type SyncResult } from "@/lib/sync";
 import type { WelcomeStep } from "./welcome-steps";
 
 export interface OnboardingView {
@@ -117,7 +118,7 @@ export function GithubStep({ error, onBack, onSkip }: { error: string | null; on
 
 export type SyncState =
   | { status: "running" }
-  | { status: "done"; added: number; total: number }
+  | { status: "done"; added: number; total: number; note: string | null }
   | { status: "error" };
 
 /** Runs the sync while the step is open (once: the result is kept by the flow when going back and forth). */
@@ -136,10 +137,10 @@ export function SyncStep({
 }) {
   async function run() {
     onState({ status: "running" });
-    const r = await send<{ added: number }>("/api/me/sync", "POST");
+    const r = await send<SyncResult>("/api/me/sync", "POST");
     if (!r.data) return onState({ status: "error" });
     const projects = await send<DashboardProject[]>("/api/me/projects");
-    onState({ status: "done", added: r.data.added, total: projects.data?.length ?? r.data.added });
+    onState({ status: "done", added: r.data.added, total: projects.data?.length ?? r.data.added, note: rateLimitNote(r.data) });
   }
 
   useEffect(() => {
@@ -172,6 +173,7 @@ export function SyncStep({
             {state.total > 0 && state.added < state.total && (
               <p className="text-sm text-graphite">{state.added} of them are new since the last sync.</p>
             )}
+            {state.note && <p className="text-sm text-graphite">{state.note}</p>}
           </div>
         )}
         {state?.status === "error" && (

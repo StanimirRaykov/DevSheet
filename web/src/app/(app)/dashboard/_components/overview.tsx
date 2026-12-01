@@ -11,6 +11,7 @@ import { PUBLIC_API, type MeSummary } from "@/lib/api";
 import { send } from "@/lib/client";
 import { completeness, completenessItems } from "@/lib/completeness";
 import { formatTimeAgo } from "@/lib/dates";
+import { syncedToast, type SyncResult } from "@/lib/sync";
 
 /**
  * The first page after sign-in: how complete the profile is and what to do next, what waits for a decision,
@@ -219,7 +220,7 @@ function GitHub({ summary, onSynced }: { summary: MeSummary; onSynced: () => Pro
 
   async function sync() {
     setSyncing(true);
-    const r = await send<{ added: number }>("/api/me/sync", "POST").catch(() => null);
+    const r = await send<SyncResult>("/api/me/sync", "POST").catch(() => null);
     setSyncing(false);
     if (!r?.ok) {
       toast({ tone: "danger", title: "Sync failed", description: "GitHub did not answer. Try again in a moment." });
@@ -227,8 +228,7 @@ function GitHub({ summary, onSynced }: { summary: MeSummary; onSynced: () => Pro
     }
     await onSynced();
     router.refresh(); // the last-synced time in `me`
-    const added = r.data?.added ?? 0;
-    toast({ tone: "success", title: added === 0 ? "No new repositories" : `${added} new ${added === 1 ? "repository" : "repositories"} in Pending` });
+    toast(syncedToast(r.data ?? { added: 0 }));
   }
 
   return (
