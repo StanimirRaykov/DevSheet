@@ -1,6 +1,7 @@
 "use server";
 
 import { updateTag } from "next/cache";
+import { redirect } from "next/navigation";
 import { publicPageTag } from "@/lib/public-page-tag";
 
 /**
@@ -13,4 +14,14 @@ export async function refreshPublicPages(slugs: string[]): Promise<void> {
   for (const slug of slugs.slice(0, 4)) {
     if (typeof slug === "string" && /^[a-z0-9-]{1,30}$/i.test(slug)) updateTag(publicPageTag(slug));
   }
+}
+
+/**
+ * After the account is deleted: drops its cached public page, then sends the browser home. The redirect matters:
+ * after an action that changes the cache, Next.js renders the current page again, and a settings page with no
+ * account behind it redirects to /login, which leaves the action's promise unsettled (the delete button spun forever).
+ */
+export async function leaveDeletedAccount(slug: string): Promise<void> {
+  await refreshPublicPages([slug]);
+  redirect("/");
 }

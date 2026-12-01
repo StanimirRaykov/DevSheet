@@ -7,7 +7,7 @@ import type { SendResult } from "@/lib/client";
 import { DeleteTab } from "./delete-tab";
 
 const refreshed: string[][] = [];
-vi.mock("../actions", () => ({ refreshPublicPages: async (slugs: string[]) => { refreshed.push(slugs); } }));
+vi.mock("../actions", () => ({ leaveDeletedAccount: async (slug: string) => { refreshed.push([slug]); } }));
 
 // A plain function, not vi.fn: each test sets what the API answers.
 let answer: () => SendResult<unknown>;
