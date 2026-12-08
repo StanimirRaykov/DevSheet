@@ -60,8 +60,11 @@ public static class SkillCatalog
         new("Express", "express.js", "expressjs"),
         new("ASP.NET Core", "aspnetcore", ".net core", "asp.net"),
         new("Entity Framework Core", "ef core", "efcore", "entity framework"),
+        new("NestJS", "nest.js", "@nestjs/core"),
+        new("Svelte", "sveltekit", "@sveltejs/kit"),
         new("Django"),
         new("Flask"),
+        new("FastAPI"),
         new("Spring Boot", "springboot"),
         new("Tailwind CSS", "tailwind", "tailwindcss"),
     ];

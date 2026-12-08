@@ -90,6 +90,17 @@ public class ManifestDetectionTests
     }
 
     [Fact]
+    public void Pyproject_maps_to_FastAPI_and_Flask() =>
+        Assert.Equal(["FastAPI", "Flask"], Skills("pyproject.toml", Fixture("pyproject.toml")));
+
+    [Theory]
+    [InlineData("@nestjs/core", "NestJS")]
+    [InlineData("svelte", "Svelte")]
+    [InlineData("@sveltejs/kit", "Svelte")]
+    public void Newer_js_frameworks_are_known(string package, string skill) =>
+        Assert.Equal([skill], Skills("package.json", $$$"""{"dependencies":{"{{{package}}}":"1.0.0"}}"""));
+
+    [Fact]
     public void Pom_xml_parent_and_dependencies() =>
         Assert.Equal(["PostgreSQL", "Spring Boot"], Skills("pom.xml", Fixture("pom.xml")));
 
