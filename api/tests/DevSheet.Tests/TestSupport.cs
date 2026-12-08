@@ -1,4 +1,5 @@
 using DevSheet.Application.Abstractions;
+using DevSheet.Application.Skills;
 using DevSheet.Domain.Entities;
 using DevSheet.Infrastructure.Persistence;
 using Microsoft.Data.Sqlite;
@@ -62,8 +63,11 @@ public class FakeClock(DateTimeOffset start) : TimeProvider
     public void Advance(TimeSpan by) => _now += by;
 }
 
-/// <summary>A repo as the fake GitHub holds it: the list data plus its languages.</summary>
-public record FakeRepo(RemoteRepo Meta, IReadOnlyDictionary<string, long> Languages);
+/// <summary>A repo as the fake GitHub holds it: the list data, its languages and its files (path -> content).</summary>
+public record FakeRepo(RemoteRepo Meta, IReadOnlyDictionary<string, long> Languages)
+{
+    public IReadOnlyDictionary<string, string> Files { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>A languages request the fake received: which repo, the ETag sent, and whether it answered 304.</summary>
 public record LanguagesCall(string Name, string? SentETag, bool NotModified);
@@ -85,6 +89,12 @@ public class FakeSource : IGitHubRepoSource
     public bool ListRateLimited { get; set; }
     /// <summary>Languages calls after this many answer "rate limit exceeded".</summary>
     public int? LanguagesRateLimitedAfter { get; set; }
+    /// <summary>Repos (by name) whose manifests call fails with a plain error.</summary>
+    public HashSet<string> ManifestsFailFor { get; } = new();
+    /// <summary>Manifests calls after this many answer "rate limit exceeded".</summary>
+    public int? ManifestsRateLimitedAfter { get; set; }
+    /// <summary>Repo names the manifests call was made for, in order.</summary>
+    public List<string> ManifestCalls { get; } = new();
 
     private GitHubRateLimit? Rate => Remaining is { } r ? new GitHubRateLimit(r, ResetsAt) : null;
 
@@ -107,13 +117,30 @@ public class FakeSource : IGitHubRepoSource
         return Task.FromResult(notModified ? RemoteLanguages.NotModified(Rate) : RemoteLanguages.Changed(held.Languages, current, Rate));
     }
 
+    /// <summary>Every path, plus the content of the files <see cref="ManifestFiles.ToFetch"/> picks. Costs one call.</summary>
+    public Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default)
+    {
+        if (ManifestCalls.Count >= ManifestsRateLimitedAfter) throw new GitHubRateLimitException(ResetsAt);
+        ManifestCalls.Add(repo.Name);
+        if (ManifestsFailFor.Contains(repo.Name)) throw new HttpRequestException("boom");
+        Remaining--;
+        var files = Repos.Single(r => r.Meta.Id == repo.Id).Files;
+        var fetched = ManifestFiles.ToFetch(files.Keys).Select(p => new ManifestFile(p, files[p])).ToList();
+        return Task.FromResult(new RemoteManifests(files.Keys.ToList(), fetched, Rate));
+    }
+
     public static string ETagOf(IReadOnlyDictionary<string, long> languages) =>
         "W/\"" + string.Join(",", languages.OrderBy(l => l.Key, StringComparer.Ordinal).Select(l => $"{l.Key}={l.Value}")) + "\"";
 
     public static FakeRepo Repo(long id, string name = "repo", int stars = 0,
-        Dictionary<string, long>? languages = null, bool isFork = false) =>
-        new(new RemoteRepo(id, "alice", name, "desc", $"https://github.com/alice/{name}", stars, isFork, DateTime.UtcNow),
-            languages ?? new Dictionary<string, long> { ["C#"] = 1000 });
+        Dictionary<string, long>? languages = null, bool isFork = false,
+        Dictionary<string, string>? files = null, DateTime? pushedAt = null) =>
+        new(new RemoteRepo(id, "alice", name, "desc", $"https://github.com/alice/{name}", stars, isFork, pushedAt ?? Pushed),
+            languages ?? new Dictionary<string, long> { ["C#"] = 1000 })
+        { Files = files ?? new Dictionary<string, string>() };
+
+    /// <summary>Default PushedAt: fixed, so a re-sync of the same repo sees "no new push".</summary>
+    public static readonly DateTime Pushed = new(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc);
 }
 
 public class PassthroughProtector : ITokenProtector

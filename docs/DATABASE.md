@@ -108,6 +108,7 @@ erDiagram
         timestamptz PushedAt
         text LanguagesJson "language -> bytes"
         text ETag "languages ETag, for If-None-Match"
+        timestamptz ManifestsScannedPushedAt "PushedAt whose manifests were read"
         boolean SourceMissing
     }
     Projects {
@@ -191,6 +192,9 @@ erDiagram
 - **Conditional sync.** `GithubRepos.ETag` is the ETag GitHub sent with the repo's languages. Sync sends it back as
   `If-None-Match`; a 304 keeps `LanguagesJson` as it is and costs no rate-limit quota. A repo whose languages were
   never fetched (sync stopped by the rate limit) has `{}` and no ETag.
+- **Manifest scan once per push.** Sync reads a non-fork repo's manifests (package.json, .csproj, Dockerfile, ...)
+  only when `PushedAt` differs from `ManifestsScannedPushedAt`, then sets it to `PushedAt`. A scan that failed or was
+  stopped by the rate limit leaves it as it was, so a later sync tries again. Found skills are added as `Suggested`.
 - **Approve-first.** New repos create a `Projects` row with `Status = 0 (Pending)`. Only `Status = 1 (Visible)`
   projects appear on the public page or in a CV.
 - **Skill links keep their state.** `ProjectSkills` rows are never deleted by sync. `Rejected` rows are

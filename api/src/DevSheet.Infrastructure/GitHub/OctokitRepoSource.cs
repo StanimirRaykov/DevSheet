@@ -49,6 +49,10 @@ public class OctokitRepoSource(HttpClient http, TimeProvider clock) : IGitHubRep
         return new RemoteRepoList(list, rate);
     }
 
+    /// <summary>Not wired yet: the next step reads the git tree and the raw files. Sync skips the repo and retries later.</summary>
+    public Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default) =>
+        throw new NotSupportedException("Manifest scan is not wired to GitHub yet.");
+
     public async Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get,

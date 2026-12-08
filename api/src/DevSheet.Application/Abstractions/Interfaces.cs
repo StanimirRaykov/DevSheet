@@ -47,9 +47,19 @@ public record RemoteLanguages(
 /// <summary>The repo list, with the quota left after the call (null when GitHub sent no rate-limit headers).</summary>
 public record RemoteRepoList(IReadOnlyList<RemoteRepo> Repos, GitHubRateLimit? Rate);
 
+/// <summary>One manifest file read from a repo: its path from the repo root and its text.</summary>
+public record ManifestFile(string Path, string Content);
+
+/// <summary>
+/// A repo's manifests. <see cref="Paths"/>: every file path in the repo (a Dockerfile or workflow counts by its
+/// presence alone). <see cref="Files"/>: the content of the few files picked by
+/// <see cref="DevSheet.Application.Skills.ManifestFiles.ToFetch"/>. <see cref="Rate"/>: the quota left after the calls.
+/// </summary>
+public record RemoteManifests(IReadOnlyList<string> Paths, IReadOnlyList<ManifestFile> Files, GitHubRateLimit? Rate = null);
+
 /// <summary>
 /// Seam over the GitHub API so sync logic can be tested without network calls.
-/// Both calls throw <see cref="GitHubRateLimitException"/> when GitHub refuses for rate limit.
+/// Every call throws <see cref="GitHubRateLimitException"/> when GitHub refuses for rate limit.
 /// </summary>
 public interface IGitHubRepoSource
 {
@@ -57,6 +67,9 @@ public interface IGitHubRepoSource
 
     /// <summary>A repo's languages. Sends <paramref name="etag"/> as If-None-Match when there is one.</summary>
     Task<RemoteLanguages> GetLanguagesAsync(string token, RemoteRepo repo, string? etag, CancellationToken ct = default);
+
+    /// <summary>A repo's file paths and the content of its manifests (see <see cref="RemoteManifests"/>).</summary>
+    Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default);
 }
 
 /// <summary>An email to one person. <see cref="Text"/> is always sent; <see cref="Html"/> is the same content, formatted.</summary>

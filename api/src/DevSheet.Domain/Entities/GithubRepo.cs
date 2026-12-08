@@ -15,5 +15,7 @@ public class GithubRepo
     /// <summary>Language name -> bytes, stored as JSON.</summary>
     public string LanguagesJson { get; set; } = "{}";
     public string? ETag { get; set; }
+    /// <summary>The <see cref="PushedAt"/> whose manifests were last read; equal to it means no new scan is needed.</summary>
+    public DateTime? ManifestsScannedPushedAt { get; set; }
     public bool SourceMissing { get; set; }
 }

@@ -120,5 +120,9 @@ public static class TestingSupport
             var current = $"\"stub-{repo.Name}\"";
             return Task.FromResult(etag == current ? RemoteLanguages.NotModified() : RemoteLanguages.Changed(Languages[repo.Name], current));
         }
+
+        /// <summary>No files yet: the stub repos get manifests with the real adapter.</summary>
+        public Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default) =>
+            Task.FromResult(new RemoteManifests([], []));
     }
 }
