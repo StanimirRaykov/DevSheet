@@ -155,6 +155,25 @@ public class ManifestSyncTests
     }
 
     [Fact]
+    public async Task Malformed_manifest_does_not_fail_the_sync()
+    {
+        var (svc, t, src, _, user) = Setup();
+        using var _ = t;
+        src.Repos =
+        [
+            FakeSource.Repo(1, "broken", files: new() { ["package.json"] = "{ not json", ["pom.xml"] = "<project" }),
+            FakeSource.Repo(2, "api", files: ApiFiles),
+        ];
+
+        var result = await svc.SyncAsync(user.Id);
+
+        Assert.Equal(new SyncResult(2, false, null), result);
+        Assert.Equal(["C#"], (await Links(t, 1)).Select(l => l.Name)); // languages only
+        Assert.NotNull((await t.Db.GithubRepos.SingleAsync(r => r.GithubRepoId == 1)).ManifestsScannedPushedAt);
+        Assert.Contains(("ASP.NET Core", LinkStatus.Suggested), await Links(t, 2));
+    }
+
+    [Fact]
     public async Task E2e_stub_repos_suggest_their_frameworks()
     {
         using var t = new TestDb();
