@@ -11,7 +11,8 @@ namespace DevSheet.Api.Controllers;
 
 /// <summary>
 /// Public pages read only stored data and never call GitHub. An unpublished page and an unknown address both
-/// answer a plain 404, so a visitor cannot tell whether an address is in use.
+/// answer a plain 404, so a visitor cannot tell whether an address is in use. An address the owner moved away from
+/// answers 308 to the current one while that page is published (see <see cref="SlugHistory"/>).
 /// </summary>
 [ApiController, Route("api/public")]
 public class PublicController(AppDbContext db, CvDataService cv) : ControllerBase
@@ -19,7 +20,8 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
     [HttpGet("{slug}")]
     public async Task<IActionResult> Get(string slug)
     {
-        var u = await PublishedUser(slug);
+        var (u, movedTo) = await Find(slug);
+        if (movedTo is not null) return RedirectPermanentPreserveMethod($"/api/public/{movedTo}");
         if (u is null) return NotFound();
 
         var projects = await db.Projects
@@ -82,7 +84,8 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
     [HttpGet("{slug}/cv.pdf")]
     public async Task<IActionResult> Cv(string slug)
     {
-        var u = await PublishedUser(slug);
+        var (u, movedTo) = await Find(slug);
+        if (movedTo is not null) return RedirectPermanentPreserveMethod($"/api/public/{movedTo}/cv.pdf");
         if (u?.Profile is not { AllowPublicCvDownload: true }) return NotFound();
 
         var model = await cv.BuildAsync(u.Id, forVisitor: true, HttpContext.RequestAborted);
@@ -90,7 +93,18 @@ public class PublicController(AppDbContext db, CvDataService cv) : ControllerBas
         return File(ModernCvRenderer.Render(model), "application/pdf", u.Slug + "-cv.pdf");
     }
 
-    private Task<User?> PublishedUser(string slug) =>
-        db.Users.Include(x => x.GithubConnection).Include(x => x.Profile)
-            .FirstOrDefaultAsync(x => x.Slug == slug.ToLowerInvariant() && x.IsPublished);
+    /// <summary>
+    /// The published owner of <paramref name="slug"/>, or the current address of a published page that used to live
+    /// there. An address someone holds now never falls back to its history: a new owner's unpublished page is a 404,
+    /// not a way to find the previous owner.
+    /// </summary>
+    private async Task<(User? User, string? MovedTo)> Find(string slug)
+    {
+        slug = slug.ToLowerInvariant();
+        var owner = await db.Users.Include(x => x.GithubConnection).Include(x => x.Profile).FirstOrDefaultAsync(x => x.Slug == slug);
+        if (owner is not null) return (owner.IsPublished ? owner : null, null);
+        var movedTo = await db.SlugHistory.Where(h => h.Slug == slug && h.User != null && h.User.IsPublished)
+            .Select(h => h.User!.Slug).FirstOrDefaultAsync();
+        return (null, movedTo);
+    }
 }

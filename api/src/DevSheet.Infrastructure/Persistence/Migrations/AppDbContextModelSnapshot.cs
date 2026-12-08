@@ -504,6 +504,32 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                     b.ToTable("SkillAliases");
                 });
 
+            modelBuilder.Entity("DevSheet.Domain.Entities.SlugHistory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SlugHistory", (string)null);
+                });
+
             modelBuilder.Entity("DevSheet.Domain.Entities.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -730,6 +756,16 @@ namespace DevSheet.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("DevSheet.Domain.Entities.SlugHistory", b =>
+                {
+                    b.HasOne("DevSheet.Domain.Entities.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("DevSheet.Domain.Entities.WorkExperience", b =>

@@ -176,6 +176,16 @@ CREATE TABLE "Profiles" (
 );
 
 
+CREATE TABLE "SlugHistory" (
+    "Id" uuid NOT NULL,
+    "Slug" text NOT NULL,
+    "UserId" uuid,
+    "ReleasedAt" timestamp with time zone NOT NULL,
+    CONSTRAINT "PK_SlugHistory" PRIMARY KEY ("Id"),
+    CONSTRAINT "FK_SlugHistory_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE SET NULL
+);
+
+
 CREATE TABLE "WorkExperiences" (
     "Id" uuid NOT NULL,
     "UserId" uuid NOT NULL,
@@ -267,6 +277,12 @@ CREATE INDEX "IX_SkillAliases_SkillId" ON "SkillAliases" ("SkillId");
 
 
 CREATE UNIQUE INDEX "IX_Skills_Name" ON "Skills" ("Name");
+
+
+CREATE UNIQUE INDEX "IX_SlugHistory_Slug" ON "SlugHistory" ("Slug");
+
+
+CREATE INDEX "IX_SlugHistory_UserId" ON "SlugHistory" ("UserId");
 
 
 CREATE UNIQUE INDEX "IX_Users_Slug" ON "Users" ("Slug");

@@ -211,11 +211,12 @@ public class AccountService(AppDbContext db, ITokenProtector tokens, TimeProvide
     private static Task<bool> SlugTakenAsync(AppDbContext db, User user, CancellationToken ct) =>
         db.Users.AsNoTracking().AnyAsync(u => u.Slug == user.Slug && u.Id != user.Id, ct);
 
-    /// <summary>The first free public slug made from a name (also counts users added but not saved yet).</summary>
+    /// <summary>The first free public slug made from a name (also counts users added but not saved yet, and skips held ones).</summary>
     public static async Task<string> FreeSlugAsync(AppDbContext db, string name, CancellationToken ct)
     {
         foreach (var slug in SlugRules.Candidates(name))
-            if (!await db.Users.AnyAsync(u => u.Slug == slug, ct) && !db.Users.Local.Any(u => u.Slug == slug))
+            if (!await db.Users.AnyAsync(u => u.Slug == slug, ct) && !db.Users.Local.Any(u => u.Slug == slug)
+                && !await AccountSettingsService.IsHeldAsync(db, slug, null, ct))
                 return slug;
         throw new InvalidOperationException("unreachable: Candidates is infinite");
     }
