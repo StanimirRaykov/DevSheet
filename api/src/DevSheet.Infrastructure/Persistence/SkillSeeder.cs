@@ -6,7 +6,10 @@ namespace DevSheet.Infrastructure.Persistence;
 
 public static class SkillSeeder
 {
-    /// <summary>Idempotent: inserts missing skills and aliases, never changes or removes existing rows.</summary>
+    /// <summary>
+    /// Idempotent: inserts missing skills and aliases and keeps each canonical skill's <c>EscoUri</c> in step with the
+    /// catalog. Never renames or removes rows; skills added by hand are not touched.
+    /// </summary>
     public static async Task SeedAsync(AppDbContext db, CancellationToken ct = default)
     {
         var skills = await db.Skills.ToDictionaryAsync(s => s.Name.ToLowerInvariant(), ct);
@@ -21,6 +24,7 @@ public static class SkillSeeder
                 db.Skills.Add(skill);
                 skills[key] = skill;
             }
+            if (skill.EscoUri != entry.EscoUri) skill.EscoUri = entry.EscoUri;
             foreach (var alias in entry.Aliases.Append(entry.Name).Select(SkillCatalog.Normalize))
             {
                 if (!aliases.Add(alias)) continue;

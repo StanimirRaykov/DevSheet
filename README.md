@@ -29,6 +29,8 @@ Key design decisions
 - **Two data layers.** `GithubRepo` is a read-only synced copy; `Project` is the user-owned layer that survives re-sync.
 - **Approve-first.** Newly synced repos are `Pending` and never public until the user approves them.
 - **Rejected skill links are kept**, so dismissed suggestions are not proposed again.
+- **Skill taxonomy: ESCO.** Each canonical skill names its ESCO concept URI (`Skill.EscoUri`), or is marked as having no
+  exact ESCO match (most frameworks and tools). Source: ESCO v1.2.1, checked 2026-12-08; see `SkillCatalog`.
 - **GitHub tokens are encrypted at rest** (ASP.NET Data Protection) and never sent to the browser.
 - **Public pages read stored data only** and never call GitHub.
 - **LinkedIn:** no API access, so the user uploads their own data export (a ZIP of CSV files). Import, not sync:
@@ -124,6 +126,11 @@ The backlog lives in `docs/BACKLOG.md` and `docs/issues/` (detailed issues, crea
 - [x] LinkedIn data-export import with a review step
 - [x] GitHub sync uses ETags (unchanged repos cost no quota) and stops early when the rate limit runs low
 - [x] Frameworks and tools (React, ASP.NET Core, Docker, GitHub Actions, ...) suggested from manifest files
+- [x] Canonical skills mapped to the ESCO taxonomy (exact matches only)
 - [ ] Sign in with Apple
 - [ ] Europass Candidate XML export (importable into the Europass editor), see [`docs/EUROPASS.md`](docs/EUROPASS.md)
 - Cut for now: custom domains, payments, live-demo iframes, per-job CV tailoring (future work)
+
+## Credits
+This service uses the ESCO classification of the European Commission. ESCO is reused under Commission Decision
+2011/833/EU; DevSheet links its own skill list to ESCO concepts and does not modify ESCO.
