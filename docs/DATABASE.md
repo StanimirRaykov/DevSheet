@@ -28,6 +28,7 @@ erDiagram
     Users ||--o{ Languages : speaks
     Users ||--o{ Certifications : holds
     Users ||--o{ AccountSkills : "has skills"
+    Users |o--o{ SlugHistory : "used to live at"
     GithubRepos |o--o{ Projects : "backs"
     Projects ||--o{ ProjectSkills : uses
     Skills ||--o{ ProjectSkills : "linked by"
@@ -45,6 +46,12 @@ erDiagram
         timestamptz OnboardingCompletedAt "null until the welcome flow is finished or skipped"
         integer OnboardingStep "welcome step last reached"
         varchar SecurityStamp "in the cookie; changed to sign out other sessions"
+    }
+    SlugHistory {
+        uuid Id PK
+        text Slug UK "an address no longer in use"
+        uuid UserId FK "who released it; null after the account is deleted"
+        timestamptz ReleasedAt "held from others for 90 days after this"
     }
     PasswordLogins {
         uuid UserId PK,FK
@@ -225,10 +232,15 @@ erDiagram
 - **GitHub is a connection.** `GithubConnections` (0 or 1 per user) holds the GitHub account repos are synced from and
   its encrypted token, keyed by GitHub's numeric id (logins can change). One GitHub account feeds at most one DevSheet
   account. `Slug` is a separate, unique, public value (3-30 lowercase letters, digits, hyphens; not a reserved route).
+- **Old addresses.** Changing `Users.Slug` writes the old one to `SlugHistory` (one row per address, updated on a later
+  release). While no user holds that address and the releasing user's page is published, the public API answers it
+  with a 308 to the current address, so shared links keep working. For 90 days after `ReleasedAt` nobody else may
+  take it (Settings and sign-up both skip it); the one who released it may take it back. Deleting an account sets
+  `UserId` to null on its rows and adds its last address: still held for 90 days, with no redirect.
 - **Projects without a repo.** A project imported from LinkedIn has no `GithubRepoId`: its title, description and
   link live in `TitleOverride`, `DescriptionOverride` and `Url`. It arrives `Pending` like a synced repo, and GitHub
   sync never touches it.
-- **Deletes.** Deleting a user cascades to everything they own. `Projects.GithubRepoId` has no cascade:
+- **Deletes.** Deleting a user cascades to everything they own, except `SlugHistory` (set null, above). `Projects.GithubRepoId` has no cascade:
   a repo row cannot be deleted while a project references it (repos that vanish from GitHub are flagged
   `SourceMissing`, not deleted).
 - **Migrations.** The schema is managed with EF Core migrations (see the README for the commands). Development

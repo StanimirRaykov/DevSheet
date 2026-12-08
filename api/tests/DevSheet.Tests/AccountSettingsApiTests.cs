@@ -124,20 +124,72 @@ public class AccountSettingsApiTests(WebApplicationFactory<Program> factory) : I
         Assert.Equal(status is "Available" or "Current", check.GetProperty("available").GetBoolean());
     }
 
+    private const string HeldMessage = "That address was in use recently. It frees up 90 days after it was released.";
+
+    private async Task Publish(Guid userId)
+    {
+        using var db = _api.Db();
+        (await db.Users.FirstAsync(u => u.Id == userId)).IsPublished = true;
+        await db.SaveChangesAsync();
+    }
+
+    private async Task<JsonElement> Check(Guid userId, string slug) =>
+        await Json(await _api.Client(userId).GetAsync($"/api/me/slug-available?slug={Uri.EscapeDataString(slug)}"));
+
     [Fact]
-    public async Task Changing_the_slug_moves_the_public_page_and_frees_the_old_address()
+    public async Task Changing_the_slug_moves_the_page_and_holds_the_old_address()
     {
         var user = await NewUser("old-address");
-        using (var db = _api.Db()) { (await db.Users.FirstAsync(u => u.Id == user.Id)).IsPublished = true; await db.SaveChangesAsync(); }
+        await Publish(user.Id);
 
         var response = await _api.Client(user.Id).PatchAsJsonAsync("/api/me/slug", new { slug = "New-Address" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("new-address", (await Json(response)).GetProperty("slug").GetString());
         Assert.Equal(HttpStatusCode.OK, (await _api.Client().GetAsync("/api/public/new-address")).StatusCode);
-        Assert.Equal(HttpStatusCode.NotFound, (await _api.Client().GetAsync("/api/public/old-address")).StatusCode);
+        var old = await _api.Client().GetAsync("/api/public/old-address");
+        Assert.Equal(HttpStatusCode.PermanentRedirect, old.StatusCode);
+        Assert.Equal("/api/public/new-address", old.Headers.Location?.OriginalString);
+
         var other = await NewUser("someone");
-        Assert.True((await Json(await _api.Client(other.Id).GetAsync("/api/me/slug-available?slug=old-address"))).GetProperty("available").GetBoolean());
+        var check = await Check(other.Id, "old-address");
+        Assert.Equal("Held", check.GetProperty("status").GetString());
+        Assert.False(check.GetProperty("available").GetBoolean());
+        Assert.Equal(HeldMessage, check.GetProperty("message").GetString());
+        Assert.Equal(HttpStatusCode.Conflict, (await _api.Client(other.Id).PatchAsJsonAsync("/api/me/slug", new { slug = "old-address" })).StatusCode);
+    }
+
+    [Fact]
+    public async Task The_owner_can_take_a_released_address_back()
+    {
+        var user = await NewUser("first-one");
+        await Publish(user.Id);
+        var client = _api.Client(user.Id);
+
+        Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync("/api/me/slug", new { slug = "second-one" })).StatusCode);
+        Assert.Equal("Available", (await Check(user.Id, "first-one")).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.PatchAsJsonAsync("/api/me/slug", new { slug = "first-one" })).StatusCode);
+
+        Assert.Equal(HttpStatusCode.OK, (await _api.Client().GetAsync("/api/public/first-one")).StatusCode);
+        var second = await _api.Client().GetAsync("/api/public/second-one");
+        Assert.Equal(HttpStatusCode.PermanentRedirect, second.StatusCode);
+        Assert.Equal("/api/public/first-one", second.Headers.Location?.OriginalString);
+    }
+
+    [Fact]
+    public async Task A_held_address_frees_up_after_90_days()
+    {
+        var user = await NewUser("was-mine");
+        await _api.Client(user.Id).PatchAsJsonAsync("/api/me/slug", new { slug = "is-mine" });
+        using (var db = _api.Db())
+        {
+            (await db.SlugHistory.SingleAsync(h => h.Slug == "was-mine")).ReleasedAt = DateTime.UtcNow.AddDays(-91);
+            await db.SaveChangesAsync();
+        }
+
+        var other = await NewUser("newcomer");
+        Assert.Equal("Available", (await Check(other.Id, "was-mine")).GetProperty("status").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await _api.Client(other.Id).PatchAsJsonAsync("/api/me/slug", new { slug = "was-mine" })).StatusCode);
     }
 
     [Theory]
@@ -217,13 +269,19 @@ public class AccountSettingsApiTests(WebApplicationFactory<Program> factory) : I
     }
 
     [Fact]
-    public async Task A_deleted_account_can_sign_up_again_as_a_new_account_and_its_slug_is_free()
+    public async Task A_deleted_accounts_address_is_held_and_does_not_redirect()
     {
         var user = await NewUser("comes-back");
+        await Publish(user.Id);
+        await _api.Client(user.Id).PatchAsJsonAsync("/api/me/slug", new { slug = "came-back" });
         await _api.Client(user.Id).DeleteAsync("/api/me");
 
         var other = await NewUser("someone-else");
-        Assert.True((await Json(await _api.Client(other.Id).GetAsync("/api/me/slug-available?slug=comes-back"))).GetProperty("available").GetBoolean());
+        foreach (var slug in new[] { "comes-back", "came-back" })
+        {
+            Assert.Equal("Held", (await Check(other.Id, slug)).GetProperty("status").GetString());
+            Assert.Equal(HttpStatusCode.NotFound, (await _api.Client().GetAsync($"/api/public/{slug}")).StatusCode);
+        }
     }
 
     // ---- auth ----

@@ -70,6 +70,7 @@ describe("AddressForm", () => {
 
     expect(calls).toContain("PATCH /api/me/slug");
     expect(await screen.findByText("Address changed")).toBeVisible();
+    expect(screen.getByText("Your page is now at /ana-dev. Old links keep working.")).toBeVisible();
     expect(moved).toBe("ana-dev");
     expect(refreshed).toEqual([["ana-petrova", "ana-dev"]]);
   });

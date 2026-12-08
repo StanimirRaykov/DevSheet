@@ -21,6 +21,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Education> Educations => Set<Education>();
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Certification> Certifications => Set<Certification>();
+    public DbSet<SlugHistory> SlugHistory => Set<SlugHistory>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -39,6 +40,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasMany(x => x.Languages).WithOne().HasForeignKey(l => l.UserId);
             e.HasMany(x => x.Certifications).WithOne().HasForeignKey(c => c.UserId);
             e.HasMany(x => x.AccountSkills).WithOne().HasForeignKey(s => s.UserId);
+        });
+        b.Entity<SlugHistory>(e =>
+        {
+            e.ToTable("SlugHistory");
+            e.HasIndex(x => x.Slug).IsUnique();
+            // Deleting the account keeps its old addresses held, with no one to redirect to.
+            e.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.SetNull);
         });
         b.Entity<ExternalLogin>(e =>
         {

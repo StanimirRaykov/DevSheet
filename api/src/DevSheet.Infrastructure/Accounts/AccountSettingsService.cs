@@ -19,7 +19,7 @@ public record PublicPageView(string Slug, bool IsPublished, bool ShowEmail, bool
 public record PublicPageInput(bool? IsPublished, bool? ShowEmail, bool? ShowLocation, bool? AllowCvDownload = null, bool? ShowPhone = null);
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum SlugStatus { Available, Current, Invalid, Reserved, Taken }
+public enum SlugStatus { Available, Current, Invalid, Reserved, Taken, Held }
 
 /// <summary>
 /// The answer to "can I use this address?". <see cref="Slug"/> is the cleaned-up form (trimmed, lowercase), which is
@@ -75,11 +75,33 @@ public class AccountSettingsService(AppDbContext db)
                 $"Use {SlugRules.MinLength}-{SlugRules.MaxLength} lowercase letters, digits and hyphens, not starting or ending with a hyphen.");
         if (await db.Users.AnyAsync(u => u.Slug == slug, ct))
             return new(slug, SlugStatus.Taken, "Someone already uses that address.");
+        if (await IsHeldAsync(db, slug, userId, ct))
+            return new(slug, SlugStatus.Held, "That address was in use recently. It frees up 90 days after it was released.");
         return new(slug, SlugStatus.Available, null);
     }
 
     /// <summary>
-    /// Moves the public page to a new address. The old address stops working at once and becomes free for anyone.
+    /// True when <paramref name="slug"/> was released less than <see cref="SlugHistory.Cooldown"/> ago by someone
+    /// other than <paramref name="userId"/> (or by a deleted account). The one who released it may take it back.
+    /// </summary>
+    public static Task<bool> IsHeldAsync(AppDbContext db, string slug, Guid? userId, CancellationToken ct)
+    {
+        var since = DateTime.UtcNow - SlugHistory.Cooldown;
+        return db.SlugHistory.AnyAsync(h => h.Slug == slug && h.ReleasedAt > since && (h.UserId == null || h.UserId != userId), ct);
+    }
+
+    /// <summary>Records that <paramref name="slug"/> was just released by <paramref name="userId"/> (null: a deleted account).</summary>
+    private async Task ReleaseAsync(string slug, Guid? userId, CancellationToken ct)
+    {
+        var row = await db.SlugHistory.FirstOrDefaultAsync(h => h.Slug == slug, ct);
+        if (row is null) db.SlugHistory.Add(row = new SlugHistory { Slug = slug });
+        row.UserId = userId;
+        row.ReleasedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>
+    /// Moves the public page to a new address. The old address goes into <see cref="SlugHistory"/>: it keeps sending
+    /// visitors here, and nobody else may take it for <see cref="SlugHistory.Cooldown"/>.
     /// The database's unique index settles a race with another user taking the same slug.
     /// </summary>
     public async Task<SlugCheck> ChangeSlugAsync(Guid userId, string? requested, CancellationToken ct = default)
@@ -88,6 +110,7 @@ public class AccountSettingsService(AppDbContext db)
         if (check.Status != SlugStatus.Available) return check;
 
         var user = await db.Users.FirstAsync(u => u.Id == userId, ct);
+        await ReleaseAsync(user.Slug, userId, ct);
         user.Slug = check.Slug;
         try
         {
@@ -131,11 +154,20 @@ public class AccountSettingsService(AppDbContext db)
     /// Deletes the account and everything it owns, in one transaction. Projects go first because they point at
     /// repositories without a cascade; the rest (logins, GitHub connection and its token, profile, repositories,
     /// work history, education, languages, certifications, account skills) cascades from the user row. Nothing is revoked at
-    /// GitHub or Google: the stored token is simply gone. Returns false when there was no such account.
+    /// GitHub or Google: the stored token is simply gone. Its current and old addresses stay held for
+    /// <see cref="SlugHistory.Cooldown"/> with no redirect, so nobody can pose as the person who left.
+    /// Returns false when there was no such account.
     /// </summary>
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken ct = default)
     {
         await using var tx = await db.Database.BeginTransactionAsync(ct);
+        var slug = await db.Users.Where(u => u.Id == userId).Select(u => u.Slug).FirstOrDefaultAsync(ct);
+        if (slug is not null)
+        {
+            await db.SlugHistory.Where(h => h.UserId == userId).ExecuteUpdateAsync(s => s.SetProperty(h => h.UserId, (Guid?)null), ct);
+            await ReleaseAsync(slug, null, ct);
+            await db.SaveChangesAsync(ct);
+        }
         await db.Projects.Where(p => p.UserId == userId).ExecuteDeleteAsync(ct); // project skills cascade
         var deleted = await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync(ct);
         await tx.CommitAsync(ct);

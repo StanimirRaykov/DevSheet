@@ -86,6 +86,19 @@ public class AccountServiceTests : IDisposable
         Assert.Equal(2, await _t.Db.Users.CountAsync());
     }
 
+    [Theory]
+    [InlineData(0, "maria-p-2")] // released just now: held
+    [InlineData(91, "maria-p")]  // past the 90 days: free again
+    public async Task Sign_up_skips_a_held_slug(int daysAgo, string expected)
+    {
+        _t.Db.SlugHistory.Add(new SlugHistory { Slug = "maria-p", ReleasedAt = DateTime.UtcNow.AddDays(-daysAgo) });
+        await _t.Db.SaveChangesAsync();
+
+        var user = await Accounts.SignInAsync(Google("g-1"));
+
+        Assert.Equal(expected, user.Slug);
+    }
+
     [Fact]
     public async Task Linking_adds_a_second_sign_in_method_to_the_same_account()
     {

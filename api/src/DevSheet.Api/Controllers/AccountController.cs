@@ -30,7 +30,7 @@ public class AccountController(AccountSettingsService settings) : ControllerBase
 
     public record SlugInput(string? Slug);
 
-    /// <summary>Move the public page. 400 for an invalid or reserved address, 409 when someone else has it.</summary>
+    /// <summary>Move the public page. 400 for an invalid or reserved address, 409 when someone else has it or released it recently.</summary>
     [HttpPatch("slug")]
     public async Task<IActionResult> ChangeSlug(SlugInput input)
     {
@@ -38,7 +38,7 @@ public class AccountController(AccountSettingsService settings) : ControllerBase
         return check.Status switch
         {
             SlugStatus.Current => Ok(check),
-            SlugStatus.Taken => Conflict(check),
+            SlugStatus.Taken or SlugStatus.Held => Conflict(check),
             _ => BadRequest(check),
         };
     }
