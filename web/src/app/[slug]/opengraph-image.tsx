@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { loadPortfolio } from "./load-portfolio";
+import { isMoved, loadPortfolio } from "./load-portfolio";
 
 export const alt = "A developer's DevSheet: name, headline and top skills";
 export const size = { width: 1200, height: 630 };
@@ -13,7 +13,8 @@ const PAPER = "#f5f6f8", SHEET = "#ffffff", INK = "#151a22", GRAPHITE = "#5a6372
  * An unknown or unpublished address gets a plain DevSheet card, so the image never tells whether it exists.
  */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
-  const data = await loadPortfolio((await params).slug);
+  const loaded = await loadPortfolio((await params).slug);
+  const data = isMoved(loaded) ? null : loaded; // an old address redirects; its card is the generic one
   const name = data ? data.profile?.fullName || data.displayName : "DevSheet";
   const headline = data ? data.profile?.headline ?? "" : "Portfolios and CVs for software engineers";
   const skills = data?.skills.slice(0, 6).map((s) => s.name) ?? [];

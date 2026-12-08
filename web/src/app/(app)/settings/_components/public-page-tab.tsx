@@ -85,7 +85,7 @@ export function AddressForm({ current, published, onMoved }: { current: string; 
       setError(null);
       setValue(r.data.slug);
       onMoved(r.data.slug);
-      toast({ title: "Address changed", description: `Your page is now at /${r.data.slug}.`, tone: "success" });
+      toast({ title: "Address changed", description: `Your page is now at /${r.data.slug}. Old links keep working.`, tone: "success" });
       router.refresh();
       return;
     }

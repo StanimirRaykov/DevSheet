@@ -127,6 +127,7 @@ The backlog lives in `docs/BACKLOG.md` and `docs/issues/` (detailed issues, crea
 - [x] GitHub sync uses ETags (unchanged repos cost no quota) and stops early when the rate limit runs low
 - [x] Frameworks and tools (React, ASP.NET Core, Docker, GitHub Actions, ...) suggested from manifest files
 - [x] Canonical skills mapped to the ESCO taxonomy (exact matches only)
+- [x] Changing the public address keeps old links working (308) and holds the old address from others for 90 days
 - [ ] Sign in with Apple
 - [ ] Europass Candidate XML export (importable into the Europass editor), see [`docs/EUROPASS.md`](docs/EUROPASS.md)
 - Cut for now: custom domains, payments, live-demo iframes, per-job CV tailoring (future work)

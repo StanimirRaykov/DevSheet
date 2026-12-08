@@ -40,7 +40,7 @@ account for the same login. Signing up, confirming and resetting are tested thro
 
 | File | What |
 | --- | --- |
-| `e2e/public.spec.ts` | Landing page and its links, the ESCO credit on `/about`, the seeded `/demo` profile, the 404 page (marked `noindex`), axe on every public page |
+| `e2e/public.spec.ts` | Landing page and its links, the ESCO credit on `/about`, the seeded `/demo` profile, an old address redirecting after a rename (page and `cv.pdf`), the 404 page (marked `noindex`), axe on every public page |
 | `e2e/journey.spec.ts` | Sign in, sync (stubbed), approve a project, confirm a skill, see ASP.NET Core suggested from the project's `.csproj`, add work experience, download the CV (checked to be a PDF), settings; axe on each page and on the dialog. A signed-out visitor is sent to the login page |
 | `e2e/accounts.spec.ts` | Sign up (field errors, check-email page), sign-in refused until confirmed, the emailed confirm link (token hidden, works once), wrong password, forgot and reset password (the old session is signed out, only the new password works), changing the password in Settings (other devices signed out, notice email); axe on the email pages |
 | `e2e/delete-account.spec.ts` | Delete the account from Settings: the page goes home and the API answers 401 (the server action runs after the sign-in cookie is gone, so `proxy.ts` lets actions through) |

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectAccessible } from "./support";
+import { API, expectAccessible, freshLogin, signIn } from "./support";
 
 test.describe("public pages", () => {
   test("the landing page loads and its links work", async ({ page }) => {
@@ -35,6 +35,21 @@ test.describe("public pages", () => {
     // The page streams, so the browser gets 200 with noindex; link previews and search engines get a real 404.
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
     await expectAccessible(page, "404");
+  });
+
+  test("an old address sends visitors to the new one after a rename", async ({ page }) => {
+    const old = await signIn(page, freshLogin("e2e-moved"));
+    expect((await page.request.patch(`${API}/api/me/public-page`, { data: { isPublished: true, allowCvDownload: true } })).ok()).toBeTruthy();
+    const moved = `${old}-new`.slice(0, 30);
+    expect((await page.request.patch(`${API}/api/me/slug`, { data: { slug: moved } })).ok()).toBeTruthy();
+
+    await page.goto(`/${old}`);
+    await expect(page).toHaveURL(new RegExp(`/${moved}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+    const cv = await page.request.get(`${API}/api/public/${old}/cv.pdf`, { maxRedirects: 0 });
+    expect(cv.status()).toBe(308);
+    expect(cv.headers()["location"]).toBe(`/api/public/${moved}/cv.pdf`);
   });
 
   for (const path of ["/about", "/privacy", "/terms", "/login", "/demo"]) {
