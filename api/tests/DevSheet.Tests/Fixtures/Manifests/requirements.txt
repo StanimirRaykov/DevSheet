@@ -1,0 +1,8 @@
+# web app for the trail club
+-r base.txt
+Django>=4.2,<5
+psycopg2-binary==2.9.9  # the database driver
+flask[async]~=3.0
+
+requests
+redis; python_version > "3.8"

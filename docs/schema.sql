@@ -120,6 +120,7 @@ CREATE TABLE "GithubRepos" (
     "PushedAt" timestamp with time zone,
     "LanguagesJson" text NOT NULL,
     "ETag" text,
+    "ManifestsScannedPushedAt" timestamp with time zone,
     "SourceMissing" boolean NOT NULL,
     CONSTRAINT "PK_GithubRepos" PRIMARY KEY ("Id"),
     CONSTRAINT "FK_GithubRepos_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE

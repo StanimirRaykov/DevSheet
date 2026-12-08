@@ -33,14 +33,15 @@ account for the same login. Signing up, confirming and resetting are tested thro
 - It is mapped **only in the Testing environment**. In Development, Staging and Production the route does not exist (404);
   `TestingSupportTests` checks this.
 - `Testing:StubGitHub=true` replaces the GitHub client with three fixed, fictional repositories (`ledger-api`, `trail-map`,
-  `dotfiles`), with fixed ETags, so a second sync gets 304 for each. It is off by default, because the API's own integration tests also run in Testing with their own fakes.
+  `dotfiles`), with fixed ETags, so a second sync gets 304 for each. `ledger-api` and `trail-map` also have manifests
+  (a web `.csproj`, a Dockerfile, a workflow; a `package.json` with React), so the sync suggests frameworks too. It is off by default, because the API's own integration tests also run in Testing with their own fakes.
 
 ## What is tested
 
 | File | What |
 | --- | --- |
 | `e2e/public.spec.ts` | Landing page and its links, the seeded `/demo` profile, the 404 page (marked `noindex`), axe on every public page |
-| `e2e/journey.spec.ts` | Sign in, sync (stubbed), approve a project, confirm a skill, add work experience, download the CV (checked to be a PDF), settings; axe on each page and on the dialog. A signed-out visitor is sent to the login page |
+| `e2e/journey.spec.ts` | Sign in, sync (stubbed), approve a project, confirm a skill, see ASP.NET Core suggested from the project's `.csproj`, add work experience, download the CV (checked to be a PDF), settings; axe on each page and on the dialog. A signed-out visitor is sent to the login page |
 | `e2e/accounts.spec.ts` | Sign up (field errors, check-email page), sign-in refused until confirmed, the emailed confirm link (token hidden, works once), wrong password, forgot and reset password (the old session is signed out, only the new password works), changing the password in Settings (other devices signed out, notice email); axe on the email pages |
 | `e2e/delete-account.spec.ts` | Delete the account from Settings: the page goes home and the API answers 401 (the server action runs after the sign-in cookie is gone, so `proxy.ts` lets actions through) |
 | `e2e/import.spec.ts` | LinkedIn import on PostgreSQL: the API's CSV fixtures zipped on the fly (`zipOf` in `e2e/support.ts`), the review (files read, Connections.csv never read), untick a row, save, then check Profile, Projects (Pending, not on GitHub) and Skills; the same file again offers only the unticked row. A ZIP without LinkedIn files and a file that is not a ZIP are refused with the reason; axe on both screens |

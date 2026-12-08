@@ -25,6 +25,8 @@ test("sign in, sync, approve a project, confirm a skill, add experience, downloa
   await expectAccessible(page, "/dashboard/skills");
   await confirm.click();
   await expect(page.getByRole("button", { name: "Confirm C#" })).toHaveCount(0);
+  // The framework comes from the repo's .csproj, not from its languages.
+  await expect(page.getByRole("button", { name: "Confirm ASP.NET Core" })).toBeVisible();
 
   // Add a job.
   await page.goto("/dashboard/profile?tab=experience");

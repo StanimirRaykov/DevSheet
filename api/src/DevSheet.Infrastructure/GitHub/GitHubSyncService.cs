@@ -4,12 +4,17 @@ using DevSheet.Application.Skills;
 using DevSheet.Domain.Entities;
 using DevSheet.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DevSheet.Infrastructure.GitHub;
 
 public class GitHubSyncService(
-    AppDbContext db, ITokenProtector tokens, IGitHubRepoSource source, TimeProvider clock) : IGitHubSyncService
+    AppDbContext db, ITokenProtector tokens, IGitHubRepoSource source, TimeProvider clock,
+    ILogger<GitHubSyncService>? log = null) : IGitHubSyncService
 {
+    private readonly ILogger _log = log ?? NullLogger<GitHubSyncService>.Instance;
+
     public static readonly TimeSpan MinInterval = TimeSpan.FromMinutes(15);
     private const int MaxRepos = 30; // demo cap: one languages call per repo
     /// <summary>Stop the languages calls when GitHub's quota left drops under this: leave room for the user's other syncs.</summary>
@@ -89,9 +94,36 @@ public class GitHubSyncService(
             rate = answer.Rate ?? rate;
             var languages = StoreLanguages(repo, answer);
 
-            // Suggest skills. Forks are skipped: their languages are not the user's work.
-            if (!r.IsFork && projectsByRepo.TryGetValue(repo.Id, out var project))
-                SuggestSkills(project, SkillDetector.Detect(languages, aliasToSkillId));
+            // Suggest skills. Forks are skipped: their languages and manifests are not the user's work.
+            if (r.IsFork || !projectsByRepo.TryGetValue(repo.Id, out var project)) continue;
+            SuggestSkills(project, SkillDetector.Detect(languages, aliasToSkillId));
+
+            // Manifests: read once per push. Same quota floor as the languages call.
+            if (repo.ManifestsScannedPushedAt == repo.PushedAt) continue;
+            if (rate is { } left && left.Remaining < MinRemaining)
+            {
+                (rateLimited, resetsAt) = (true, left.ResetsAt);
+                continue;
+            }
+            RemoteManifests manifests;
+            try
+            {
+                manifests = await source.GetManifestsAsync(token, r, ct);
+            }
+            catch (GitHubRateLimitException e)
+            {
+                (rateLimited, resetsAt) = (true, e.ResetsAt);
+                continue;
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                // One repo's bad answer must not fail the sync. No mark, so a later sync tries again.
+                _log.LogWarning(e, "Manifest scan failed for repo {RepoId}", r.Id);
+                continue;
+            }
+            rate = manifests.Rate ?? rate;
+            SuggestSkills(project, ManifestDetector.Detect(ManifestNames(manifests), aliasToSkillId));
+            repo.ManifestsScannedPushedAt = repo.PushedAt;
         }
 
         // Repos that vanished keep their Project; just flag the source.
@@ -114,6 +146,11 @@ public class GitHubSyncService(
         repo.ETag = answer.ETag;
         return answer.Languages;
     }
+
+    /// <summary>Names from file presence (Dockerfile, workflows) plus names each manifest declares.</summary>
+    private static IEnumerable<string> ManifestNames(RemoteManifests manifests) =>
+        ManifestFiles.NamesFromPaths(manifests.Paths)
+            .Concat(manifests.Files.SelectMany(f => ManifestParser.Names(f.Path, f.Content)));
 
     /// <summary>
     /// Idempotent by (project, skill): an existing link of any status (Suggested / Confirmed / Rejected)

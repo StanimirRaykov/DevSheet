@@ -104,8 +104,8 @@ public class ProjectSkillServiceTests
         var other = t.AddProjectFor(owner, "other");
         var skillsBefore = await t.Db.Skills.CountAsync();
 
-        var first = await svc.AddManualAsync(owner.Id, p.Id, "Svelte");
-        var second = await svc.AddManualAsync(owner.Id, other.Id, "svelte");
+        var first = await svc.AddManualAsync(owner.Id, p.Id, "Elm");
+        var second = await svc.AddManualAsync(owner.Id, other.Id, "elm");
 
         Assert.Equal(skillsBefore + 1, await t.Db.Skills.CountAsync());
         Assert.Equal(first!.SkillId, second!.SkillId);
