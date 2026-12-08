@@ -22,6 +22,13 @@ test.describe("public pages", () => {
     await expect(page.getByRole("heading", { name: "Projects" })).toBeVisible();
   });
 
+  test("the about page credits ESCO, as its terms ask", async ({ page }) => {
+    await page.goto("/about");
+    await expect(
+      page.getByText("This service uses the ESCO classification of the European Commission.", { exact: false }),
+    ).toBeVisible();
+  });
+
   test("an unknown address shows the 404 page", async ({ page }) => {
     await page.goto("/no-one-uses-this-address");
     await expect(page.getByRole("heading", { name: "Nothing here" })).toBeVisible();

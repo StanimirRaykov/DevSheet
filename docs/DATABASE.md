@@ -124,7 +124,7 @@ erDiagram
     Skills {
         uuid Id PK
         text Name UK
-        text EscoUri "nullable, future ESCO mapping"
+        text EscoUri "ESCO concept URI, exact matches only; null when none"
     }
     SkillAliases {
         uuid Id PK

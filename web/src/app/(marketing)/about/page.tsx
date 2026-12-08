@@ -44,7 +44,12 @@ export default function AboutPage() {
         <li>API: ASP.NET Core 8 with a layered design (domain, application, infrastructure, API).</li>
         <li>Database: PostgreSQL, with schema changes as EF Core migrations.</li>
         <li>CV export: PDF in a modern layout and in one that follows the Europass layout.</li>
+        <li>
+          Skill list: each skill is linked to its concept in ESCO, the EU skills classification, where ESCO has an exact
+          match.
+        </li>
       </ul>
+      <p>This service uses the ESCO classification of the European Commission.</p>
     </ProsePage>
   );
 }
