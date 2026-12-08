@@ -28,6 +28,8 @@
     <None Include="Europass\*.xsd" CopyToOutputDirectory="PreserveNewest" />
     <!-- A fictional LinkedIn data export, zipped by the tests. -->
     <None Include="Fixtures\LinkedIn\*.csv" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Fictional manifest files (package.json, .csproj, pom.xml, ...) for framework detection. -->
+    <None Include="Fixtures\Manifests\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

@@ -43,19 +43,19 @@ public static class SkillCatalog
 
     private static readonly SkillSeed[] Data =
     [
-        new("PostgreSQL", "postgres", "plpgsql"),
+        new("PostgreSQL", "postgres", "plpgsql", "pg", "npgsql", "psycopg", "psycopg2", "psycopg2-binary"),
         new("SQL Server", "mssql", "tsql", "t-sql"),
-        new("MongoDB", "mongo"),
-        new("Redis"),
+        new("MongoDB", "mongo", "mongoose", "pymongo"),
+        new("Redis", "ioredis"),
     ];
 
-    // Aliases are used by manifest detection.
+    // Aliases are used by manifest detection too: package names (npm "next", "@angular/core") map here.
     private static readonly SkillSeed[] Frameworks =
     [
         new("React", "react.js", "reactjs"),
-        new("Next.js", "nextjs"),
+        new("Next.js", "nextjs", "next"),
         new("Vue", "vue.js", "vuejs"),
-        new("Angular", "angularjs"),
+        new("Angular", "angularjs", "@angular/core"),
         new("Node.js", "nodejs", "node"),
         new("Express", "express.js", "expressjs"),
         new("ASP.NET Core", "aspnetcore", ".net core", "asp.net"),
