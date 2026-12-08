@@ -155,6 +155,21 @@ public class ManifestSyncTests
     }
 
     [Fact]
+    public async Task E2e_stub_repos_suggest_their_frameworks()
+    {
+        using var t = new TestDb();
+        t.SeedSkills();
+        var user = t.AddUser();
+        var svc = new GitHubSyncService(t.Db, new PassthroughProtector(), new DevSheet.Api.TestingSupport.StubRepoSource(),
+            new FakeClock(new DateTimeOffset(2026, 11, 16, 9, 0, 0, TimeSpan.Zero)));
+
+        await svc.SyncAsync(user.Id);
+
+        Assert.Equal(["ASP.NET Core", "C#", "Docker", "GitHub Actions", "PostgreSQL"], (await Links(t, 910_001)).Select(l => l.Name));
+        Assert.Contains("React", (await Links(t, 910_002)).Select(l => l.Name));
+    }
+
+    [Fact]
     public async Task Rejected_link_stays_Rejected_when_a_manifest_finds_it_again()
     {
         var (svc, t, src, clock, user) = Setup();

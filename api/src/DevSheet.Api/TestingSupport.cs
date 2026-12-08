@@ -107,11 +107,11 @@ public static class TestingSupport
             Task.FromResult(new RemoteRepoList(
             [
                 new(910_001, login, "ledger-api", "A double-entry bookkeeping API.", $"https://github.com/{login}/ledger-api", 12, false,
-                    new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc)),
+                    new DateTime(2026, 10, 1, 0, 0, 0, DateTimeKind.Utc), "main"),
                 new(910_002, login, "trail-map", "Hiking trails on a map.", $"https://github.com/{login}/trail-map", 3, false,
-                    new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc)),
+                    new DateTime(2026, 9, 1, 0, 0, 0, DateTimeKind.Utc), "main"),
                 new(910_003, login, "dotfiles", null, $"https://github.com/{login}/dotfiles", 0, false,
-                    new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc)),
+                    new DateTime(2026, 8, 1, 0, 0, 0, DateTimeKind.Utc), "main"),
             ], Rate: null));
 
         /// <summary>The stub's data never changes, so a request with the stub's ETag gets 304.</summary>
@@ -121,8 +121,31 @@ public static class TestingSupport
             return Task.FromResult(etag == current ? RemoteLanguages.NotModified() : RemoteLanguages.Changed(Languages[repo.Name], current));
         }
 
-        /// <summary>No files yet: the stub repos get manifests with the real adapter.</summary>
-        public Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default) =>
-            Task.FromResult(new RemoteManifests([], []));
+        /// <summary>Every file is a manifest the real adapter would fetch, plus a few it would only list.</summary>
+        public Task<RemoteManifests> GetManifestsAsync(string token, RemoteRepo repo, CancellationToken ct = default)
+        {
+            var files = Files.GetValueOrDefault(repo.Name, []);
+            var paths = files.Select(f => f.Path).Concat(Listed.GetValueOrDefault(repo.Name, [])).ToList();
+            return Task.FromResult(new RemoteManifests(paths, files));
+        }
+
+        private static readonly Dictionary<string, ManifestFile[]> Files = new()
+        {
+            ["ledger-api"] =
+            [
+                new("src/Ledger.Api/Ledger.Api.csproj", """
+                    <Project Sdk="Microsoft.NET.Sdk.Web">
+                      <ItemGroup><PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.0" /></ItemGroup>
+                    </Project>
+                    """),
+            ],
+            ["trail-map"] = [new("package.json", """{"dependencies":{"react":"^19.0.0","leaflet":"^1.9.4"}}""")],
+        };
+
+        private static readonly Dictionary<string, string[]> Listed = new()
+        {
+            ["ledger-api"] = ["Dockerfile", ".github/workflows/ci.yml", "src/Ledger.Api/Program.cs"],
+            ["dotfiles"] = [".zshrc"],
+        };
     }
 }

@@ -27,10 +27,13 @@ public class GitHubRateLimitException(DateTime? resetsAt) : Exception("GitHub ra
     public DateTime? ResetsAt { get; } = resetsAt;
 }
 
-/// <summary>One repo from the GitHub repo list. Languages come from a separate call.</summary>
+/// <summary>
+/// One repo from the GitHub repo list. Languages and manifests come from separate calls.
+/// <see cref="DefaultBranch"/> is null for a repo with no commits.
+/// </summary>
 public record RemoteRepo(
     long Id, string Owner, string Name, string? Description, string HtmlUrl, int Stars,
-    bool IsFork, DateTime? PushedAt);
+    bool IsFork, DateTime? PushedAt, string? DefaultBranch = null);
 
 /// <summary>
 /// Answer to a languages request. <see cref="IsNotModified"/>: GitHub said 304 to our ETag, so the stored
